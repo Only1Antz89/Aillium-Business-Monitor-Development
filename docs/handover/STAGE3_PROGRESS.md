@@ -64,9 +64,30 @@ Paid models stay disabled with £0 budgets.
    clearer operations sections. The screenshots are in the project files under
    `abmd/stage3-screens/`.
 
+## gcp-dev (approved 8 Dec 17:41 UK, £25 monthly budget alert)
+
+- Project `aillium-abmd-dev`, `europe-west2`, state in
+  `gs://aillium-abmd-dev-abmd-tfstate`, applied from Antz's Mac.
+- Image tag `1dc8669` (Cloud Build, tests and acceptance run in the build).
+- All 132 planned resources exist. api, ingestion, mcp and orchestrator are
+  Ready (revision 00003); the orchestrator is internal-only and logged
+  "Tenants prepared".
+- All 4 Scheduler jobs exist and are **PAUSED**. Resume only after Core is
+  connected and Antz agrees.
+- Budget "ABMD dev monthly" £25, alerts at 50/90/100% of spend and 100% of
+  forecast.
+- Fixes found by the first applies: `9db9bbc` (internal caller only on the
+  orchestrator, log filter regex, services wait for IAM) and `1dc8669`
+  (orchestrator listens before seeding, `/health` alias because Cloud Run
+  reserves paths ending in "z").
+- An outside `/health` check with a personal gcloud token gets Google's 401:
+  Cloud Run needs a service-account identity token. Core's first call will
+  prove the path end to end.
+- The Mac's `.terraform.lock.hcl` for `environments/dev` is not committed yet.
+
 ## Waiting on Antz (one decision at a time)
 
-1. `gcp-dev` provisioning and its monthly budget cap.
+1. ~~`gcp-dev` provisioning and its monthly budget cap.~~ Done.
 2. Source licence approvals (Search Console OAuth client first).
 3. Model budgets, plus one EU Vertex probe to verify reasoning effort.
 4. Core and Portal deploy to the VPS: rebase on the live source, back up the
