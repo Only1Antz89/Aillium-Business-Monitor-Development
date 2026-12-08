@@ -39,11 +39,21 @@ module "abmd" {
   alert_email          = var.alert_email
   max_instances        = 1
   scheduler_paused     = var.scheduler_paused
+  amie_image           = var.amie_image
+  amie_enabled         = var.amie_enabled
 }
 
 variable "deploy_confirmation" { type = string }
 variable "project_id" { type = string }
 variable "image" { type = string }
+variable "amie_image" {
+  type    = string
+  default = ""
+}
+variable "amie_enabled" {
+  type    = bool
+  default = false
+}
 variable "core_issuer" { type = string }
 variable "core_jwks_uri" { type = string }
 variable "core_jwks_json" { type = string }

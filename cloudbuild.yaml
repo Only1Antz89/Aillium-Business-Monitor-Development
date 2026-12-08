@@ -10,6 +10,9 @@ steps:
     env: ['ABMD_LOG_LEVEL=silent']
   - name: gcr.io/cloud-builders/docker
     args: ['build', '-t', '${_REPO}:${_TAG}', '.']
-images: ['${_REPO}:${_TAG}']
+  # AMIE job image: the same app plus Python 3.12 and the pinned Last30Days.
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '--target', 'amie', '-t', '${_REPO}:${_TAG}-amie', '.']
+images: ['${_REPO}:${_TAG}', '${_REPO}:${_TAG}-amie']
 options:
   logging: CLOUD_LOGGING_ONLY
