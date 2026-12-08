@@ -360,11 +360,13 @@ export class Orchestrator {
         return { skipped: r.skipped, note: r.note, implementation: r.result?.implementation ?? null };
       }
       case 'intelligence_processing': {
+        // Normalisation first (dedupe, canonical fields), then classification and analysis.
+        const n = this.runner.hasWorker('evidence_normalization') ? await this.runJob(run, s.name, 'evidence_normalization', {}, { optional: true }) : null;
         const c = await this.runJob(run, s.name, 'evidence_classification', {}, { optional: true });
         const a = await this.runJob(run, s.name, 'performance_analysis', {}, { optional: true });
         run.context.waitingFor = undefined;
         if (a.result?.output) (run.context as Record<string, unknown>).materialChanges = (a.result.output as { materialChanges: unknown[] }).materialChanges;
-        return { skipped: c.skipped && a.skipped, note: [c.note, a.note].filter(Boolean).join('; ') || null, implementation: a.result?.implementation ?? c.result?.implementation ?? null };
+        return { skipped: c.skipped && a.skipped, note: [n?.note, c.note, a.note].filter(Boolean).join('; ') || null, implementation: a.result?.implementation ?? c.result?.implementation ?? n?.result?.implementation ?? null };
       }
       case 'dashboard_summary': {
         const snapshot = await overview(this.p, t);

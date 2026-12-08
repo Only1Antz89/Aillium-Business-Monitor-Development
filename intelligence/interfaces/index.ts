@@ -2,8 +2,8 @@
  * THE INTERFACES GEMINI IMPLEMENTS.
  *
  * OWNER: Claude (shared contract). Gemini implements `IntelligenceWorker`
- * for each job type in its own directories (intelligence/external,
- * evidence, forecasting, learning, strategy, verification) and registers
+ * for each job type in its own directories (intelligence/adapters,
+ * analysis, forecasting, learning, reasoning, verification) and registers
  * them in intelligence/registry.ts.
  *
  * A worker receives a `WorkerContext`. It can read this tenant's records up
