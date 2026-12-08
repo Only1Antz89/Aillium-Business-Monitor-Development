@@ -35,6 +35,28 @@ Read first: `GEMINI_HANDOVER.md`, `INTELLIGENCE_IMPLEMENTATION.md`,
 
 ## Work for Gemini
 
+### G0. Stage 2 review fixes first (`intelligence/adapters/http.ts`, `intelligence/reasoning/`)
+
+Do these before G1 to G5. G2 fetches many more outside addresses, and G1 and G3
+are the first paid-model callers, so these four fixes from `STAGE2_REVIEW.md`
+must land first:
+
+1. **Redirects and private hosts.** `defaultHttpFetcher` uses
+   `redirect: 'manual'`. Follow at most 5 hops yourself and re-check every hop
+   against the source's approved hosts. Refuse loopback, private (RFC 1918,
+   fc00::/7), link-local (169.254/16, fe80::/10) and `metadata.google.internal`
+   addresses, including hosts that resolve to them. Tests: a redirect to
+   `http://169.254.169.254/` and one to an unapproved host are both refused.
+2. **Missing usage is not zero cost.** When the provider response has no
+   `usage`, commit the reserved estimate (or mark the reservation ambiguous)
+   and record that usage was not reported. Never commit £0 for a call that ran.
+3. **Parse after commit.** Parse model output in its own `try` after the
+   budget commit. On failure, fail the job with `invalid_model_output` and
+   leave the commit in place; do not call `markAmbiguous` on a committed
+   reservation.
+4. **No invented mock tokens.** The mock strategy path commits the tokens
+   actually used (none), not fixed 150,000 / 15,000.
+
 ### G1. Production `news_curation` worker (`intelligence/reasoning/` or `intelligence/analysis/`)
 
 Input:
@@ -182,7 +204,7 @@ categories. G1 and G4 read the weights.
 
 ### Order and rollout
 
-1. G4, then G2, then G1 (gives the weekly news feed).
+1. G0, then G4, then G2, then G1 (gives the weekly news feed).
 2. G3 (gives a filled profile, competitors and growth angles).
 3. G5.
 
