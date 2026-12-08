@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (git-ignored). No secrets belong here.
+deploy_confirmation  = "deploy abmd production"
+project_id           = "aillium-abmd-prod"
+image                = "europe-west2-docker.pkg.dev/aillium-abmd-prod/abmd-prod/abmd@sha256:<digest>"
+core_issuer          = "https://<core-host>/abmd"
+core_jwks_uri        = "https://<core-host>/.well-known/abmd-jwks.json"
+core_jwks_json       = "{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"kid\":\"abmd-1\",\"x\":\"...\",\"y\":\"...\",\"alg\":\"ES256\",\"use\":\"sig\"}]}"
+core_events_url      = "https://<core-host>/api/business-monitor/events"
+intaillium_tenant_id = "<IntAillium tenant uuid>"
+alert_email          = "<alerts address>"
+billing_account_id   = "<billing account id>"
+scheduler_paused     = true

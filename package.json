@@ -1,0 +1,43 @@
+{
+  "name": "aillium-business-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aillium Business Monitor & Development (ABMD): cloud business intelligence platform for AilliumOS",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:contract": "vitest run tests/contract",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "vitest run tests/e2e",
+    "contracts:generate": "tsx scripts/generate-contracts.ts",
+    "contracts:check": "tsx scripts/generate-contracts.ts --check",
+    "ownership:check": "tsx scripts/check-ownership.ts",
+    "config:validate": "tsx scripts/validate-config.ts",
+    "dev": "ABMD_ENV=local tsx services/main.ts all",
+    "acceptance": "ABMD_ENV=test tsx scripts/acceptance.ts"
+  },
+  "dependencies": {
+    "@google-cloud/bigquery": "^9.7.0",
+    "@google-cloud/firestore": "^9.4.1",
+    "@google-cloud/pubsub": "^6.5.0",
+    "@google-cloud/storage": "^9.0.0",
+    "express": "^5.3.0",
+    "google-auth-library": "^11.4.0",
+    "jose": "^6.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

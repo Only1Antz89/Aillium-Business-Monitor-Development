@@ -1,0 +1,480 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aillium.cloud/abmd/schemas/1.0.0/events",
+  "title": "events",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "abmd.observations.ingested.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "specversion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "type": {
+          "type": "string",
+          "const": "abmd.observations.ingested.v1"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "tenantid": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "dataorigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "datacontenttype": {
+          "type": "string",
+          "const": "application/json"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "batchId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            "accepted": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "duplicates": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "corrections": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "periods": {
+              "maxItems": 400,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(D:\\d{4}-\\d{2}-\\d{2}|W:\\d{4}-W\\d{2}|M:\\d{4}-\\d{2})$"
+              }
+            }
+          },
+          "required": [
+            "batchId",
+            "accepted",
+            "duplicates",
+            "corrections",
+            "periods"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "time",
+        "tenantid",
+        "dataorigin",
+        "datacontenttype",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "abmd.intelligence.requested.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "specversion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "type": {
+          "type": "string",
+          "const": "abmd.intelligence.requested.v1"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "tenantid": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "dataorigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "datacontenttype": {
+          "type": "string",
+          "const": "application/json"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "pipelineRunId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            "jobId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            "jobType": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "periodKey": {
+              "type": "string",
+              "pattern": "^(D:\\d{4}-\\d{2}-\\d{2}|W:\\d{4}-W\\d{2}|M:\\d{4}-\\d{2})$"
+            }
+          },
+          "required": [
+            "pipelineRunId",
+            "jobId",
+            "jobType",
+            "periodKey"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "time",
+        "tenantid",
+        "dataorigin",
+        "datacontenttype",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "abmd.intelligence.material_change.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "specversion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "type": {
+          "type": "string",
+          "const": "abmd.intelligence.material_change.v1"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "tenantid": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "dataorigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "datacontenttype": {
+          "type": "string",
+          "const": "application/json"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "risk",
+                "opportunity",
+                "competitor",
+                "market",
+                "brand",
+                "kpi"
+              ]
+            },
+            "recordIds": {
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+              }
+            },
+            "headline": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "kind",
+            "recordIds",
+            "headline"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "time",
+        "tenantid",
+        "dataorigin",
+        "datacontenttype",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "abmd.pipeline.status.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "specversion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "type": {
+          "type": "string",
+          "const": "abmd.pipeline.status.v1"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "tenantid": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "dataorigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "datacontenttype": {
+          "type": "string",
+          "const": "application/json"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "pipelineRunId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "daily_cycle",
+                "month_close"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "pipelineRunId",
+            "kind",
+            "status",
+            "step"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "time",
+        "tenantid",
+        "dataorigin",
+        "datacontenttype",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "abmd.report.ready.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "specversion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "type": {
+          "type": "string",
+          "const": "abmd.report.ready.v1"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "tenantid": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "dataorigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "datacontenttype": {
+          "type": "string",
+          "const": "application/json"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "reportId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            "reportVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "period": {
+              "type": "string",
+              "pattern": "^(D:\\d{4}-\\d{2}-\\d{2}|W:\\d{4}-W\\d{2}|M:\\d{4}-\\d{2})$"
+            },
+            "publishedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+            },
+            "portalPath": {
+              "type": "string",
+              "pattern": "^\\/[A-Za-z0-9/_\\-.:]*$"
+            }
+          },
+          "required": [
+            "reportId",
+            "reportVersion",
+            "period",
+            "publishedAt",
+            "portalPath"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "time",
+        "tenantid",
+        "dataorigin",
+        "datacontenttype",
+        "data"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

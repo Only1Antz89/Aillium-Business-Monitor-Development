@@ -1,0 +1,2566 @@
+{
+  "x-generated": "scripts/generate-contracts.ts; do not edit",
+  "x-schema-version": "1.0.0",
+  "tables": {
+    "business_profiles": {
+      "description": "Versioned business intelligence profile per business.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "business_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Stable business id"
+        }
+      ]
+    },
+    "business_objectives": {
+      "description": "Business objectives and their revisions.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Objective status"
+        },
+        {
+          "name": "approved",
+          "type": "BOOL",
+          "mode": "NULLABLE",
+          "description": "Only approved objectives reach intelligence"
+        },
+        {
+          "name": "responsible_department_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "AilliumOS department id"
+        }
+      ]
+    },
+    "department_registry": {
+      "description": "AilliumOS departments synced by id.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "department_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "AilliumOS department id"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "active or archived"
+        }
+      ]
+    },
+    "kpi_definitions": {
+      "description": "Versioned KPI definitions.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "kpi_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "KPI id"
+        },
+        {
+          "name": "definition_version",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Definition version"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "active or retired"
+        }
+      ]
+    },
+    "kpi_observations": {
+      "description": "Daily aggregate KPI observations with revisions. Feed for BigQuery ML.",
+      "partition": {
+        "column": "period_start",
+        "type": "MONTH"
+      },
+      "clustering": [
+        "tenant_id",
+        "kpi_id",
+        "period_granularity",
+        "department_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "observation_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Stable observation id"
+        },
+        {
+          "name": "kpi_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "KPI id"
+        },
+        {
+          "name": "definition_version",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Definition version used"
+        },
+        {
+          "name": "department_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Department id, null for business-wide"
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "London period key"
+        },
+        {
+          "name": "period_granularity",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "day, week or month"
+        },
+        {
+          "name": "period_start",
+          "type": "TIMESTAMP",
+          "mode": "NULLABLE",
+          "description": "UTC start of the London period"
+        },
+        {
+          "name": "period_end",
+          "type": "TIMESTAMP",
+          "mode": "NULLABLE",
+          "description": "UTC end (exclusive) of the London period"
+        },
+        {
+          "name": "value_status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "reported, missing, not_applicable, insufficient_evidence"
+        },
+        {
+          "name": "value",
+          "type": "FLOAT64",
+          "mode": "NULLABLE",
+          "description": "Value; NULL when missing (never zero-filled)"
+        },
+        {
+          "name": "numerator",
+          "type": "FLOAT64",
+          "mode": "NULLABLE",
+          "description": "Numerator for ratios"
+        },
+        {
+          "name": "denominator",
+          "type": "FLOAT64",
+          "mode": "NULLABLE",
+          "description": "Denominator for ratios"
+        },
+        {
+          "name": "verification_status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "verified, provisional, unverified"
+        },
+        {
+          "name": "data_quality_status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Display state"
+        },
+        {
+          "name": "availability_timestamp",
+          "type": "TIMESTAMP",
+          "mode": "NULLABLE",
+          "description": "When the source made the value available"
+        }
+      ]
+    },
+    "department_summaries": {
+      "description": "Monthly department intelligence submissions.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "period_key",
+        "department_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "department_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Department id"
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Month key"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Submission status"
+        }
+      ]
+    },
+    "source_registry": {
+      "description": "External intelligence source configuration.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "source_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Source id"
+        },
+        {
+          "name": "category",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Category"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Source status"
+        }
+      ]
+    },
+    "external_evidence": {
+      "description": "Untrusted external evidence records.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "source_id",
+        "category"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "source_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Source id"
+        },
+        {
+          "name": "category",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Category"
+        },
+        {
+          "name": "published_at",
+          "type": "TIMESTAMP",
+          "mode": "NULLABLE",
+          "description": "Publisher time"
+        }
+      ]
+    },
+    "competitor_registry": {
+      "description": "Competitor watchlist.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "competitor_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Competitor id"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "watching or archived"
+        }
+      ]
+    },
+    "competitor_events": {
+      "description": "Competitor developments.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "competitor_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "competitor_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Competitor id"
+        },
+        {
+          "name": "event_type",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Event type"
+        }
+      ]
+    },
+    "brand_observations": {
+      "description": "Search and brand visibility observations.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "metric",
+        "period_key"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "source_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Source id"
+        },
+        {
+          "name": "metric",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Metric"
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Period"
+        },
+        {
+          "name": "value",
+          "type": "FLOAT64",
+          "mode": "NULLABLE",
+          "description": "Value, NULL when missing"
+        }
+      ]
+    },
+    "market_signals": {
+      "description": "Economic, regulatory, consumer and industry signals.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "category"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "category",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Category"
+        }
+      ]
+    },
+    "business_risks": {
+      "description": "Detected business risks.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Status"
+        }
+      ]
+    },
+    "business_opportunities": {
+      "description": "Detected business opportunities.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Status"
+        }
+      ]
+    },
+    "forecast_runs": {
+      "description": "Forecast executions.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "run_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Run id"
+        },
+        {
+          "name": "pipeline_run_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Pipeline run"
+        }
+      ]
+    },
+    "forecast_predictions": {
+      "description": "Forecast values with intervals.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "kpi_id",
+        "run_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "run_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Run id"
+        },
+        {
+          "name": "kpi_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "KPI"
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Period"
+        }
+      ]
+    },
+    "forecast_evaluations": {
+      "description": "Backtest accuracy measures.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "kpi_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "model_version_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Model version"
+        },
+        {
+          "name": "kpi_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "KPI"
+        }
+      ]
+    },
+    "forecast_model_versions": {
+      "description": "Forecast model versions and roles.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "model_version_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Model version"
+        },
+        {
+          "name": "role",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Role"
+        }
+      ]
+    },
+    "monthly_evidence_packs": {
+      "description": "Frozen monthly evidence packs (content in Cloud Storage).",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "period_key"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Month"
+        },
+        {
+          "name": "content_hash",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "sha256"
+        }
+      ]
+    },
+    "monthly_reports": {
+      "description": "Monthly reports and versions.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "period_key",
+        "report_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "report_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Report"
+        },
+        {
+          "name": "report_version",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Version"
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Month"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Status"
+        }
+      ]
+    },
+    "report_verifications": {
+      "description": "Structural and analytical verification results.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "report_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "report_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Report"
+        },
+        {
+          "name": "report_version",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Version"
+        },
+        {
+          "name": "layer",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "structural or analytical"
+        },
+        {
+          "name": "outcome",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "ready, needs_correction, cannot_verify"
+        }
+      ]
+    },
+    "strategic_recommendations": {
+      "description": "Recommendations and lifecycle.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "report_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "report_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Report"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Lifecycle status"
+        },
+        {
+          "name": "action",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "continue/change/test/stop"
+        }
+      ]
+    },
+    "recommendation_outcomes": {
+      "description": "Recorded outcomes and feedback.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "recommendation_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "recommendation_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Recommendation"
+        },
+        {
+          "name": "available_from_period",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "First cycle that uses it"
+        }
+      ]
+    },
+    "business_learning_records": {
+      "description": "Adaptive learning records (Gemini).",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": true,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        }
+      ]
+    },
+    "pipeline_runs": {
+      "description": "Daily and month-close run history.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "kind",
+        "period_key"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "kind",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Run kind"
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Period"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Status"
+        }
+      ]
+    },
+    "model_usage_ledger": {
+      "description": "Model usage and spend ledger.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "budget_month"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "budget_month",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "YYYY-MM"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Reservation status"
+        },
+        {
+          "name": "estimated_cost_minor",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Estimate, pence"
+        },
+        {
+          "name": "actual_cost_minor",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Actual, pence"
+        }
+      ]
+    },
+    "report_publication_state": {
+      "description": "Published report versions.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "record_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "report_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Report"
+        },
+        {
+          "name": "report_version",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Version"
+        }
+      ]
+    },
+    "audit_events": {
+      "description": "Security and operational audit trail.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "action"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "action",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Action"
+        },
+        {
+          "name": "outcome",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Outcome"
+        },
+        {
+          "name": "actor_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Actor"
+        }
+      ]
+    }
+  }
+}

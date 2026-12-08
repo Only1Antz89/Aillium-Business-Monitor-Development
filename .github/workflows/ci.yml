@@ -1,0 +1,53 @@
+name: ci
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run config:validate
+      - run: npm run contracts:check
+      - run: npm run ownership:check
+      - run: npm test
+        env:
+          ABMD_LOG_LEVEL: silent
+      - run: npm run acceptance
+        env:
+          ABMD_LOG_LEVEL: silent
+      - run: npm run build
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive infrastructure/terraform
+      - name: validate (no backend, no credentials, nothing applied)
+        run: |
+          for env in dev staging prod; do
+            terraform -chdir=infrastructure/terraform/environments/$env init -backend=false -input=false
+            terraform -chdir=infrastructure/terraform/environments/$env validate
+          done
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: build image (not pushed)
+        run: docker build -t abmd:ci .

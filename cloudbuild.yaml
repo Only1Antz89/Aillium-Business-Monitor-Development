@@ -1,0 +1,15 @@
+# Build and push the ABMD image to Artifact Registry. Run by an operator
+# only after an environment is authorised:
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=_REPO=europe-west2-docker.pkg.dev/<project>/abmd-<env>/abmd,_TAG=$(git rev-parse --short HEAD)
+# Deploying the new image is a separate, approved Terraform apply.
+steps:
+  - name: node:22
+    entrypoint: bash
+    args: ['-c', 'npm ci && npm run typecheck && npm test && npm run acceptance']
+    env: ['ABMD_LOG_LEVEL=silent']
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', '${_REPO}:${_TAG}', '.']
+images: ['${_REPO}:${_TAG}']
+options:
+  logging: CLOUD_LOGGING_ONLY

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.abmd-local/
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+terraform.tfvars
+*.auto.tfvars
+.env
+.env.*
+!.env.example
+coverage/
+

@@ -1,0 +1,254 @@
+{
+  "name": "gcp-dev",
+  "fixtureMode": false,
+  "mockWorkersAllowed": true,
+  "allowNonLiveReportPublication": false,
+  "store": "gcp",
+  "gcp": {
+    "projectId": "${ABMD_GCP_PROJECT_ID}",
+    "region": "europe-west2",
+    "bigQueryDataset": "abmd_dev",
+    "bigQueryLocation": "europe-west2",
+    "firestoreDatabase": "abmd-dev",
+    "evidenceBucket": "${ABMD_GCP_PROJECT_ID}-abmd-dev-evidence",
+    "reportsBucket": "${ABMD_GCP_PROJECT_ID}-abmd-dev-reports",
+    "snapshotsBucket": "${ABMD_GCP_PROJECT_ID}-abmd-dev-snapshots",
+    "pubsubTopicPrefix": "abmd-dev-"
+  },
+  "auth": {
+    "coreIssuer": "${ABMD_CORE_ISSUER}",
+    "coreJwksUri": "${ABMD_CORE_JWKS_URI}",
+    "audience": "abmd-gcp-dev",
+    "clockToleranceSeconds": 30
+  },
+  "delivery": {
+    "coreEventsUrl": "${ABMD_CORE_EVENTS_URL}"
+  },
+  "limits": {
+    "cloudRunMaxInstances": 1,
+    "cloudRunConcurrency": 20,
+    "maxConcurrentJobs": 1,
+    "jobTimeoutSeconds": 1800,
+    "jobCpu": "1",
+    "jobMemory": "1Gi",
+    "maxRetryAttempts": 1,
+    "bigQueryMaxBytesBilledPerQuery": 1073741824,
+    "storageRetentionDays": {
+      "evidence": 400,
+      "reports": 2555,
+      "snapshots": 90
+    },
+    "externalApiDailyCalls": 500
+  },
+  "schedule": {
+    "deadlineDaysAfterMonthEnd": 3,
+    "graceDays": 2,
+    "monthCloseHourLocal": 6,
+    "dailyCycleHourLocal": 4
+  },
+  "modelProfiles": [
+    {
+      "profileId": "mock-daily",
+      "purpose": "daily_classification",
+      "provider": "mock",
+      "modelId": "mock-classifier",
+      "endpointLocation": "local",
+      "requiredLocation": "local",
+      "reasoningEffort": null,
+      "effortSupport": "not_applicable",
+      "maxInputTokens": 100000,
+      "maxOutputTokens": 8000,
+      "perExecutionBudgetMinor": 0,
+      "monthlyBudgetMinor": 0,
+      "retry": {
+        "maxAttempts": 1,
+        "backoffSeconds": 1
+      },
+      "enabled": true,
+      "paid": false,
+      "budgetApprovedBy": null,
+      "allowMaxEffort": false,
+      "fallback": {
+        "policy": "none",
+        "profileIds": []
+      },
+      "pricing": {
+        "inputPerMillionMinor": 0,
+        "outputPerMillionMinor": 0,
+        "verifiedAt": null
+      }
+    },
+    {
+      "profileId": "mock-strategy",
+      "purpose": "monthly_strategy",
+      "provider": "mock",
+      "modelId": "mock-strategist",
+      "endpointLocation": "local",
+      "requiredLocation": "local",
+      "reasoningEffort": "xhigh",
+      "effortSupport": "not_applicable",
+      "maxInputTokens": 400000,
+      "maxOutputTokens": 64000,
+      "perExecutionBudgetMinor": 500,
+      "monthlyBudgetMinor": 2000,
+      "retry": {
+        "maxAttempts": 1,
+        "backoffSeconds": 1
+      },
+      "enabled": true,
+      "paid": false,
+      "budgetApprovedBy": null,
+      "allowMaxEffort": false,
+      "fallback": {
+        "policy": "none",
+        "profileIds": []
+      },
+      "pricing": {
+        "inputPerMillionMinor": 100,
+        "outputPerMillionMinor": 500,
+        "verifiedAt": null
+      }
+    },
+    {
+      "profileId": "gemini-daily",
+      "purpose": "daily_classification",
+      "provider": "vertex-gemini",
+      "modelId": "to-be-selected-by-gemini",
+      "endpointLocation": "eu",
+      "requiredLocation": "eu",
+      "reasoningEffort": null,
+      "effortSupport": "not_applicable",
+      "maxInputTokens": 200000,
+      "maxOutputTokens": 8000,
+      "perExecutionBudgetMinor": 0,
+      "monthlyBudgetMinor": 0,
+      "retry": {
+        "maxAttempts": 2,
+        "backoffSeconds": 30
+      },
+      "enabled": false,
+      "paid": true,
+      "budgetApprovedBy": null,
+      "allowMaxEffort": false,
+      "fallback": {
+        "policy": "none",
+        "profileIds": []
+      },
+      "pricing": {
+        "inputPerMillionMinor": 0,
+        "outputPerMillionMinor": 0,
+        "verifiedAt": null
+      }
+    },
+    {
+      "profileId": "bqml-forecast",
+      "purpose": "statistical_forecasting",
+      "provider": "bigquery-ml",
+      "modelId": "ARIMA_PLUS",
+      "endpointLocation": "europe-west2",
+      "requiredLocation": "europe-west2",
+      "reasoningEffort": null,
+      "effortSupport": "not_applicable",
+      "maxInputTokens": 1,
+      "maxOutputTokens": 1,
+      "perExecutionBudgetMinor": 0,
+      "monthlyBudgetMinor": 0,
+      "retry": {
+        "maxAttempts": 1,
+        "backoffSeconds": 60
+      },
+      "enabled": false,
+      "paid": true,
+      "budgetApprovedBy": null,
+      "allowMaxEffort": false,
+      "fallback": {
+        "policy": "none",
+        "profileIds": []
+      },
+      "pricing": {
+        "inputPerMillionMinor": 0,
+        "outputPerMillionMinor": 0,
+        "verifiedAt": null
+      }
+    },
+    {
+      "profileId": "claude-opus-monthly",
+      "purpose": "monthly_strategy",
+      "provider": "vertex-anthropic",
+      "modelId": "claude-opus-5-5",
+      "endpointLocation": "eu",
+      "requiredLocation": "eu",
+      "reasoningEffort": "xhigh",
+      "effortSupport": "unverified",
+      "maxInputTokens": 300000,
+      "maxOutputTokens": 64000,
+      "perExecutionBudgetMinor": 0,
+      "monthlyBudgetMinor": 0,
+      "retry": {
+        "maxAttempts": 1,
+        "backoffSeconds": 120
+      },
+      "enabled": false,
+      "paid": true,
+      "budgetApprovedBy": null,
+      "allowMaxEffort": false,
+      "fallback": {
+        "policy": "none",
+        "profileIds": []
+      },
+      "pricing": {
+        "inputPerMillionMinor": 0,
+        "outputPerMillionMinor": 0,
+        "verifiedAt": null
+      }
+    },
+    {
+      "profileId": "gemini-verification",
+      "purpose": "report_verification",
+      "provider": "vertex-gemini",
+      "modelId": "to-be-selected-by-gemini",
+      "endpointLocation": "eu",
+      "requiredLocation": "eu",
+      "reasoningEffort": null,
+      "effortSupport": "not_applicable",
+      "maxInputTokens": 400000,
+      "maxOutputTokens": 16000,
+      "perExecutionBudgetMinor": 0,
+      "monthlyBudgetMinor": 0,
+      "retry": {
+        "maxAttempts": 1,
+        "backoffSeconds": 60
+      },
+      "enabled": false,
+      "paid": true,
+      "budgetApprovedBy": null,
+      "allowMaxEffort": false,
+      "fallback": {
+        "policy": "none",
+        "profileIds": []
+      },
+      "pricing": {
+        "inputPerMillionMinor": 0,
+        "outputPerMillionMinor": 0,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "enabledTenants": [
+    {
+      "tenantId": "${ABMD_INTAILLIUM_TENANT_ID}",
+      "label": "IntAillium",
+      "entitlements": [
+        "abmd.read",
+        "abmd.ingest",
+        "abmd.admin",
+        "abmd.mcp",
+        "abmd.operate"
+      ]
+    }
+  ],
+  "protection": {
+    "deployConfirmation": "deploy abmd dev",
+    "allowLiveData": false
+  }
+}

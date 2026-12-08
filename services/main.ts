@@ -1,0 +1,47 @@
+/**
+ * Entry point. One image, one role per Cloud Run service:
+ *
+ *   node dist/services/main.js api           Business Dev REST (abmd.read/admin/operate)
+ *   node dist/services/main.js ingestion     Core export and submissions (abmd.ingest)
+ *   node dist/services/main.js mcp           Read-only MCP server (abmd.mcp)
+ *   node dist/services/main.js orchestrator  Scheduler targets, pipelines, outbox
+ *   node dist/services/main.js all           Local development only
+ *
+ * Environment: ABMD_ENV (local|test|gcp-dev|gcp-staging|production), PORT.
+ */
+import type { ServiceRole } from './api/app.js';
+import { appFor, createRuntime, internalCallerFor, prepareTenants } from './runtime.js';
+import { isCloud, loadConfig } from './shared/config.js';
+import { createLogger } from './shared/logger.js';
+
+const ROLES: Record<string, ServiceRole[]> = {
+  api: ['api'],
+  ingestion: ['ingestion'],
+  mcp: ['mcp'],
+  orchestrator: ['orchestrator'],
+  all: ['api', 'ingestion', 'mcp', 'orchestrator'],
+};
+
+async function main() {
+  const roleArg = process.argv[2] ?? process.env.ABMD_ROLE ?? 'all';
+  const roles = ROLES[roleArg];
+  if (!roles) throw new Error(`Unknown role ${roleArg}`);
+  const { config, missingVariables } = loadConfig(process.env.ABMD_ENV ?? 'local');
+  const log = createLogger({ service: `abmd-${roleArg}`, env: config.name });
+  if (roleArg === 'all' && isCloud(config)) throw new Error('Role "all" is for local development only');
+  if (missingVariables.length) log.warn('Configuration variables not set (local only)', { missingVariables });
+
+  const rt = createRuntime(config);
+  if (roles.includes('orchestrator') || config.store === 'memory') await prepareTenants(rt);
+  const app = appFor(rt, roles, internalCallerFor(config));
+  const port = Number(process.env.PORT ?? 8080);
+  const server = app.listen(port, () => log.info('Listening', { port, roles, fixtureMode: config.fixtureMode }));
+  const stop = () => server.close(() => process.exit(0));
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+}
+
+main().catch((error) => {
+  process.stderr.write(JSON.stringify({ severity: 'CRITICAL', message: 'Startup failed', error: error instanceof Error ? error.message : String(error) }) + '\n');
+  process.exit(1);
+});
