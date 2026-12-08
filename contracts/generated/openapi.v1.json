@@ -3812,6 +3812,106 @@
         }
       }
     },
+    "/v1/company-knowledge": {
+      "get": {
+        "operationId": "getCompanyKnowledge",
+        "summary": "Company Knowledge as last received from AilliumOS",
+        "tags": [
+          "Profile"
+        ],
+        "x-abmd-scope": "abmd.read",
+        "x-abmd-surface": "api",
+        "x-abmd-single-use-assertion": false,
+        "security": [
+          {
+            "cloudRunIdToken": [],
+            "coreAssertion": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or replayed Core assertion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Business not enabled or entitled, caller lacks the scope, or tenant mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (stale revision or idempotency key reused with different data)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Paused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/objectives/{objectiveId}": {
       "put": {
         "operationId": "updateObjective",
@@ -6443,6 +6543,180 @@
                   "batchId",
                   "granularity",
                   "observations"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or replayed Core assertion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Business not enabled or entitled, caller lacks the scope, or tenant mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (stale revision or idempotency key reused with different data)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Paused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ingest/company-knowledge": {
+      "post": {
+        "operationId": "syncCompanyKnowledge",
+        "summary": "Company Knowledge from AilliumOS (company-level text only); plain parts fill the profile, never over a person's entries",
+        "tags": [
+          "Ingestion"
+        ],
+        "x-abmd-scope": "abmd.ingest",
+        "x-abmd-surface": "ingestion",
+        "x-abmd-single-use-assertion": true,
+        "security": [
+          {
+            "cloudRunIdToken": [],
+            "coreAssertion": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "sourceRevision": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "businessName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "sections": {
+                    "type": "object",
+                    "properties": {
+                      "overview": {
+                        "type": "string",
+                        "maxLength": 12000
+                      },
+                      "productsAndServices": {
+                        "type": "string",
+                        "maxLength": 12000
+                      },
+                      "customers": {
+                        "type": "string",
+                        "maxLength": 12000
+                      },
+                      "brandAndVoice": {
+                        "type": "string",
+                        "maxLength": 12000
+                      },
+                      "keyFacts": {
+                        "type": "string",
+                        "maxLength": 12000
+                      }
+                    },
+                    "required": [
+                      "overview",
+                      "productsAndServices",
+                      "customers",
+                      "brandAndVoice",
+                      "keyFacts"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "updatedInAilliumOsAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "sourceRevision",
+                  "businessName",
+                  "sections",
+                  "updatedInAilliumOsAt"
                 ],
                 "additionalProperties": false
               }

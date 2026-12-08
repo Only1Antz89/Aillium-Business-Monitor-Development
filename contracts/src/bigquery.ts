@@ -54,6 +54,7 @@ const DEFAULT = (table: EntityTable, description: string, promoted: PromotedColu
 
 export const TABLE_SPECS: TableSpec[] = [
   DEFAULT('business_profiles', 'Versioned business intelligence profile per business.', [c('business_id', 'businessId', 'STRING', 'Stable business id')]),
+  DEFAULT('company_knowledge', 'Company Knowledge from AilliumOS (company-level text only), versioned.', [c('business_id', 'businessId', 'STRING', 'Stable business id'), c('source_revision', 'sourceRevision', 'STRING', 'Core content hash')]),
   DEFAULT('business_objectives', 'Business objectives and their revisions.', [
     c('status', 'status', 'STRING', 'Objective status'),
     c('approved', 'approval.approved', 'BOOL', 'Only approved objectives reach intelligence'),

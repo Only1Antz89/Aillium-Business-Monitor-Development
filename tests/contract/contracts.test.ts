@@ -10,8 +10,8 @@ import { OUTPUT_TABLES } from '../../services/orchestration/worker-runner.js';
 import { ROUTES } from '../../services/api/routes.js';
 
 describe('entities', () => {
-  it('defines the 28 logical entities from the brief, each with a BigQuery table', () => {
-    expect(ENTITY_TABLES).toHaveLength(28);
+  it('defines the 28 logical entities from the brief plus company_knowledge, each with a BigQuery table', () => {
+    expect(ENTITY_TABLES).toHaveLength(29);
     expect(TABLE_SPECS.map((s) => s.table).sort()).toEqual([...ENTITY_TABLES].sort());
   });
 

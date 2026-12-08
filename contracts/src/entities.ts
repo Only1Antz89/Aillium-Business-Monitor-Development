@@ -78,6 +78,28 @@ export const ObjectiveStatus = z.enum(['draft', 'active', 'on_hold', 'achieved',
 export const Priority = z.enum(['critical', 'high', 'medium', 'low']);
 export const ReviewFrequency = z.enum(['weekly', 'fortnightly', 'monthly', 'quarterly']);
 
+/**
+ * The business's own Company Knowledge from AilliumOS (company-level text
+ * only: what it does, products, customers, brand, key facts). Never emails,
+ * conversations, staff or customer records. One versioned record per
+ * business; a new revision only when Core's content hash changes.
+ */
+export const CompanyKnowledge = RecordEnvelope.extend({
+  entity: z.literal('company_knowledge'),
+  businessId: Id,
+  sourceRevision: z.string().min(8).max(128),
+  businessName: z.string().max(200),
+  sections: z.object({
+    overview: z.string().max(12000),
+    productsAndServices: z.string().max(12000),
+    customers: z.string().max(12000),
+    brandAndVoice: z.string().max(12000),
+    keyFacts: z.string().max(12000),
+  }),
+  updatedInAilliumOsAt: UtcTimestamp.nullable(),
+});
+export type CompanyKnowledge = z.infer<typeof CompanyKnowledge>;
+
 export const BusinessObjective = RecordEnvelope.extend({
   entity: z.literal('business_objective'),
   title: z.string().min(1).max(300),
@@ -659,6 +681,7 @@ export type AuditEvent = z.infer<typeof AuditEvent>;
 /** Entity name → schema. Table names match brief section 14. */
 export const ENTITY_SCHEMAS = {
   business_profiles: BusinessProfile,
+  company_knowledge: CompanyKnowledge,
   business_objectives: BusinessObjective,
   department_registry: DepartmentRegistryEntry,
   kpi_definitions: KpiDefinition,

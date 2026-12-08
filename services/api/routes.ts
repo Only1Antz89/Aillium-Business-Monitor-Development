@@ -16,6 +16,7 @@ import { z } from 'zod';
 import {
   CompetitorInput,
   DepartmentSubmissionInput,
+  CompanyKnowledgeSyncInput,
   DepartmentSyncInput,
   KpiDefinitionInput,
   LinkWorkInput,
@@ -35,6 +36,7 @@ import {
 import { Id, PeriodKey } from '../../contracts/src/common.js';
 import { getProfile, getSettings, listDepartments, saveCompetitor, saveObjective, syncDepartments, updateProfile, updateSettings, updateSource } from '../domain/business.js';
 import * as insights from '../domain/insights.js';
+import { getCompanyKnowledge, syncCompanyKnowledge } from '../domain/knowledge.js';
 import { getDefinition, ingestObservations, kpiSeries, upsertDefinition } from '../domain/kpis.js';
 import type { Platform } from '../domain/platform.js';
 import { linkRecommendationWork, recordOutcome, setRecommendationStatus } from '../domain/recommendations.js';
@@ -151,6 +153,7 @@ export const ROUTES: RouteDef[] = [
   // ── Business admin writes ─────────────────────────────────────────────
   route({ id: 'getSettings', method: 'get', path: '/v1/settings', surface: 'api', scope: 'abmd.admin', tag: 'Settings', summary: 'Business Monitor settings', handler: async ({ p, tenantId }) => ({ settings: await getSettings(p, tenantId), departments: await listDepartments(p, tenantId) }) }),
   route({ id: 'updateSettings', method: 'put', path: '/v1/settings', surface: 'api', scope: 'abmd.admin', tag: 'Settings', summary: 'Update reporting schedule and department participation', body: SettingsInput, write: true, handler: ({ p, tenantId, principal, body }) => updateSettings(p, tenantId, actorOf(principal), body) }),
+  route({ id: 'getCompanyKnowledge', method: 'get', path: '/v1/company-knowledge', surface: 'api', scope: 'abmd.read', tag: 'Profile', summary: 'Company Knowledge as last received from AilliumOS', handler: ({ p, tenantId }) => getCompanyKnowledge(p, tenantId) }),
   route({ id: 'updateProfile', method: 'put', path: '/v1/profile', surface: 'api', scope: 'abmd.admin', tag: 'Profile', summary: 'Update the business profile (new revision)', body: ProfileUpdateInput, write: true, handler: ({ p, tenantId, principal, body }) => updateProfile(p, tenantId, actorOf(principal), body) }),
   route({ id: 'createObjective', method: 'post', path: '/v1/objectives', surface: 'api', scope: 'abmd.admin', tag: 'Objectives', summary: 'Create an objective', body: ObjectiveInput, write: true, status: 201, handler: ({ p, tenantId, principal, body }) => saveObjective(p, tenantId, actorOf(principal), null, body) }),
   route({ id: 'updateObjective', method: 'put', path: '/v1/objectives/:objectiveId', surface: 'api', scope: 'abmd.admin', tag: 'Objectives', summary: 'Revise an objective', body: ObjectiveInput, write: true, handler: ({ p, tenantId, principal, params, body }) => saveObjective(p, tenantId, actorOf(principal), params.objectiveId!, body) }),
@@ -213,6 +216,7 @@ export const ROUTES: RouteDef[] = [
 
   // ── Ingestion (Core → ABMD) ───────────────────────────────────────────
   route({ id: 'ingestObservations', method: 'post', path: '/v1/ingest/observations', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Daily aggregate KPI observations (aggregate only; whole batch rejected on any invalid item)', body: ObservationBatch, write: true, handler: ({ p, tenantId, principal, body }) => ingestObservations(p, tenantId, actorOf(principal), body) }),
+  route({ id: 'syncCompanyKnowledge', method: 'post', path: '/v1/ingest/company-knowledge', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Company Knowledge from AilliumOS (company-level text only); plain parts fill the profile, never over a person\'s entries', body: CompanyKnowledgeSyncInput, write: true, handler: ({ p, tenantId, principal, body }) => syncCompanyKnowledge(p, tenantId, actorOf(principal), body) }),
   route({ id: 'syncDepartments', method: 'post', path: '/v1/ingest/departments', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Department registry sync by stable AilliumOS department id', body: DepartmentSyncInput, write: true, handler: ({ p, tenantId, principal, body }) => syncDepartments(p, tenantId, actorOf(principal), body) }),
   route({
     id: 'submitDepartmentSummary', method: 'post', path: '/v1/ingest/department-summaries', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Monthly department summary from the department agent or a human', body: DepartmentSubmissionInput, write: true,

@@ -55,7 +55,7 @@ export async function updateProfile(p: Platform, tenantId: string, actor: string
 }
 
 /** Objective and competitor lists on the profile come from their registries. */
-async function derivedProfileLinks(p: Platform, tenantId: string) {
+export async function derivedProfileLinks(p: Platform, tenantId: string) {
   const objectives = (await p.stores.records.list<Stored<BusinessObjective>>('business_objectives', tenantId, { limit: 500 })).items.filter((o) => o.approval.approved && o.status === 'active');
   const competitors = (await p.stores.records.list<Stored<CompetitorRegistryEntry>>('competitor_registry', tenantId, { where: { status: 'watching' }, limit: 500 })).items;
   const now = p.now().toISOString();

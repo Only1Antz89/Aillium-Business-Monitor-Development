@@ -60,6 +60,21 @@ export const ObservationBatch = z.strictObject({
   observations: z.array(ObservationInput).min(1).max(2000),
 });
 
+/** Core → ABMD: the business's Company Knowledge (company-level text only). */
+export const CompanyKnowledgeSyncInput = z.strictObject({
+  sourceRevision: z.string().min(8).max(128),
+  businessName: z.string().min(1).max(200),
+  sections: z.strictObject({
+    overview: z.string().max(12000),
+    productsAndServices: z.string().max(12000),
+    customers: z.string().max(12000),
+    brandAndVoice: z.string().max(12000),
+    keyFacts: z.string().max(12000),
+  }),
+  updatedInAilliumOsAt: UtcTimestamp.nullable(),
+});
+export type CompanyKnowledgeSyncInput = z.infer<typeof CompanyKnowledgeSyncInput>;
+
 export const DepartmentSyncInput = z.strictObject({
   departments: z
     .array(

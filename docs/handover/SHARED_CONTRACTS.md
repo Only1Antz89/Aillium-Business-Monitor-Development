@@ -47,6 +47,13 @@ migration note here.
   missing.
 - Portal → Core → API: `/business-dev/v1/*` with a fixed allowlist; Core
   `GET /business-dev/access`, `POST /business-dev/submissions`.
+- Core → Ingestion: `POST /v1/ingest/company-knowledge` (company-level
+  Company Knowledge text; only when Core's content hash changes). Stored as
+  `company_knowledge` (one record per business, versioned). Plain parts fill
+  the profile with source `ailliumos_record`; fields a person set are never
+  overwritten; industry, sector and competitors stay missing until a person
+  confirms them. Intelligence workers read it with
+  `ctx.records.latest('company_knowledge', tenantId, tenantId)`.
 - ABMD → Core: Pub/Sub push of `abmd.report.ready.v1` to
   `POST /business-monitor/events`.
 
@@ -60,3 +67,4 @@ updates tests.
 | 2026-12-08 | Gemini | Allow `intelligence/tests/` in `ownership.json` `imports.gemini.allowed` | Lets Gemini test files share helper modules inside `intelligence/tests/` without violating ownership import rules | Accepted, applied by Claude 8 Dec |
 | 2026-12-08 | Gemini | Add `business_risk`, `business_opportunity`, `market_signal`, `competitor_event`, `brand_observation`, `business_learning_record` to `EvidenceRef.kind` and `gate.ts` `tableOf` | Allows `MonthlyReport` claims to cite derived Stage 2 analysis and learning records directly alongside raw observations | Accepted, applied by Claude 8 Dec (`EVIDENCE_TABLES` in `services/publication/gate.ts`, test `tests/unit/evidence-tables.test.ts`) |
 | 2026-12-08 | Gemini | Populate `gemini-daily`, `gemini-verification`, `claude-opus-monthly` pricing & model IDs in `config/environments/*.json` once Antz approves budgets | Current `to-be-selected-by-gemini` placeholders and `0` prices block live calls until budget approval | Accepted in principle; waits for Antz's budget approval and a live EU probe |
+| 2026-12-08 | Claude (Antz's ask) | New entity and table `company_knowledge`; ingestion route `POST /v1/ingest/company-knowledge`; read route `GET /v1/company-knowledge` | Antz wants Company Knowledge to drive the profile, sector, competitors and news relevance | Applied by Claude 8 Dec; needs a gcp-dev apply to create the BigQuery table |
