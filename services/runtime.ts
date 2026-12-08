@@ -114,7 +114,12 @@ export class LocalKeyCaller implements InternalCaller {
   }
 }
 
-export function internalCallerFor(cfg: EnvironmentConfig, env: NodeJS.ProcessEnv = process.env): InternalCaller | null {
+/**
+ * Only the orchestrator serves /internal/*, so only it needs (and is given)
+ * the Scheduler audience and caller list. Other roles get no internal caller.
+ */
+export function internalCallerFor(cfg: EnvironmentConfig, roles: ServiceRole[], env: NodeJS.ProcessEnv = process.env): InternalCaller | null {
+  if (!roles.includes('orchestrator')) return null;
   if (isCloud(cfg)) {
     const audience = env.ABMD_INTERNAL_AUDIENCE;
     const emails = (env.ABMD_SCHEDULER_SERVICE_ACCOUNTS ?? '').split(',').map((s) => s.trim()).filter(Boolean);

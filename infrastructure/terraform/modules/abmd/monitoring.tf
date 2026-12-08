@@ -11,7 +11,7 @@ resource "google_monitoring_notification_channel" "email" {
 resource "google_logging_metric" "errors" {
   project = var.project_id
   name    = "${local.name}-errors"
-  filter  = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=starts_with(\"${local.name}-\") AND severity>=ERROR"
+  filter  = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=~\"^${local.name}-\" AND severity>=ERROR"
   metric_descriptor {
     metric_kind = "DELTA"
     value_type  = "INT64"

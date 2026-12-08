@@ -83,7 +83,25 @@ resource "google_cloud_run_v2_service" "svc" {
     }
   }
 
-  depends_on = [google_project_service.apis, google_firestore_database.state]
+  # A new revision starts serving (and the orchestrator touches BigQuery at
+  # boot) straight away, so its permissions must exist first.
+  depends_on = [
+    google_project_service.apis,
+    google_firestore_database.state,
+    google_project_iam_member.bq_job_user,
+    google_bigquery_dataset_iam_member.editors,
+    google_bigquery_dataset_iam_member.mcp_viewer,
+    google_bigquery_table_iam_member.mcp_audit,
+    google_bigquery_dataset_iam_member.intelligence_editor,
+    google_project_iam_member.datastore_user,
+    google_storage_bucket_iam_member.orchestrator_create,
+    google_storage_bucket_iam_member.readers,
+    google_pubsub_topic_iam_member.publishers,
+    google_project_iam_member.orchestrator_vertex,
+    google_secret_manager_secret_iam_member.orchestrator_secrets,
+    google_project_iam_member.log_writer,
+    google_project_iam_member.metric_writer,
+  ]
 }
 
 resource "google_cloud_run_v2_service_iam_member" "invoker" {

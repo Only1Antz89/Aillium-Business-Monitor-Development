@@ -33,7 +33,7 @@ async function main() {
 
   const rt = createRuntime(config);
   if (roles.includes('orchestrator') || config.store === 'memory') await prepareTenants(rt);
-  const app = appFor(rt, roles, internalCallerFor(config));
+  const app = appFor(rt, roles, internalCallerFor(config, roles));
   const port = Number(process.env.PORT ?? 8080);
   const server = app.listen(port, () => log.info('Listening', { port, roles, fixtureMode: config.fixtureMode }));
   const stop = () => server.close(() => process.exit(0));
