@@ -154,6 +154,8 @@ export function createApp(deps: AppDeps) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof AppError) {
+      // Callers (Core's outbox) back off and retry; tell them when the window resets.
+      if (error.status === 429) res.setHeader('retry-after', '60');
       res.status(error.status).json({ error: { code: error.code, message: error.message, details: error.details, requestId: req.requestId } });
       return;
     }

@@ -124,6 +124,6 @@ export function internalCallerFor(cfg: EnvironmentConfig, env: NodeJS.ProcessEnv
   return env.ABMD_LOCAL_INTERNAL_KEY ? new LocalKeyCaller(cfg, env.ABMD_LOCAL_INTERNAL_KEY) : null;
 }
 
-export function appFor(rt: Runtime, roles: ServiceRole[], internal: InternalCaller | null = null, deliver?: Deliver) {
-  return createApp({ p: rt.p, roles, verifier: rt.verifier, orchestrator: roles.includes('api') || roles.includes('orchestrator') ? rt.orchestrator : null, internal, deliver });
+export function appFor(rt: Runtime, roles: ServiceRole[], internal: InternalCaller | null = null, deliver?: Deliver, limits: { readsPerMinute?: number; writesPerMinute?: number } = {}) {
+  return createApp({ p: rt.p, roles, verifier: rt.verifier, orchestrator: roles.includes('api') || roles.includes('orchestrator') ? rt.orchestrator : null, internal, deliver, ...limits });
 }

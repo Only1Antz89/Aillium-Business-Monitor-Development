@@ -74,7 +74,7 @@ export interface Harness {
  * real-time for JWT validation unless tests move it; `jose` checks tokens
  * against the system clock, so tokens are signed at real time.
  */
-export async function startHarness(opts: { start?: string; roles?: ServiceRole[]; workers?: WorkerRegistry; mutate?: (cfg: EnvironmentConfig) => void } = {}): Promise<Harness> {
+export async function startHarness(opts: { start?: string; roles?: ServiceRole[]; workers?: WorkerRegistry; mutate?: (cfg: EnvironmentConfig) => void; limits?: { readsPerMinute?: number; writesPerMinute?: number } } = {}): Promise<Harness> {
   const { config } = loadConfig('test', {});
   const cfg = structuredClone(config);
   opts.mutate?.(cfg);
@@ -86,7 +86,7 @@ export async function startHarness(opts: { start?: string; roles?: ServiceRole[]
   };
   const rt = createRuntime(cfg, { keys: { jwks: { keys: [signer.jwk] } }, workers: opts.workers, now: clock.now, deliver });
   await prepareTenants(rt);
-  const app = appFor(rt, opts.roles ?? ['api', 'ingestion', 'mcp', 'orchestrator'], new LocalKeyCaller(cfg, INTERNAL_KEY), deliver);
+  const app = appFor(rt, opts.roles ?? ['api', 'ingestion', 'mcp', 'orchestrator'], new LocalKeyCaller(cfg, INTERNAL_KEY), deliver, opts.limits);
   const server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
