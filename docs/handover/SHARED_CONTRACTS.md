@@ -57,4 +57,6 @@ updates tests.
 
 | Date | From | Change | Reason | Status |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-08 | Gemini | Allow `intelligence/tests/` in `ownership.json` `imports.gemini.allowed` | Lets Gemini test files share helper modules inside `intelligence/tests/` without violating ownership import rules | Proposed |
+| 2026-12-08 | Gemini | Add `business_risk`, `business_opportunity`, `market_signal`, `competitor_event`, `brand_observation`, `business_learning_record` to `EvidenceRef.kind` and `gate.ts` `tableOf` | Allows `MonthlyReport` claims to cite derived Stage 2 analysis and learning records directly alongside raw observations | Proposed |
+| 2026-12-08 | Gemini | Populate `gemini-daily`, `gemini-verification`, `claude-opus-monthly` pricing & model IDs in `config/environments/*.json` once Antz approves budgets | Current `to-be-selected-by-gemini` placeholders and `0` prices block live calls until budget approval | Proposed |

@@ -102,7 +102,7 @@ describe('month close failure paths', () => {
   });
 
   it('blocks when a required worker is not installed (production without Gemini workers)', async () => {
-    const { h, runId } = await closable({ mutate: (cfg) => void (cfg.mockWorkersAllowed = false) });
+    const { h, runId } = await closable({ workers: MOCK_WORKERS, mutate: (cfg) => void (cfg.mockWorkersAllowed = false) });
     const run = await h.rt.orchestrator.tick(runId);
     expect(run.status).toBe('blocked');
     expect(run.steps.find((x) => x.name === 'forecasting')?.status).toBe('skipped');
