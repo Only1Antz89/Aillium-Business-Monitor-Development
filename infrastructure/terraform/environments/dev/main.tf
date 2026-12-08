@@ -9,10 +9,10 @@ terraform {
     }
   }
   # Remote state in a bucket created by hand before the first plan:
-  # backend "gcs" {
-  #   bucket = "<project-id>-abmd-tfstate"
-  #   prefix = "abmd/dev"
-  # }
+  backend "gcs" {
+    bucket = "aillium-abmd-dev-abmd-tfstate"
+    prefix = "abmd/dev"
+  }
 }
 
 provider "google" {
