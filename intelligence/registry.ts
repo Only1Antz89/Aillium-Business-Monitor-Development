@@ -10,9 +10,31 @@ import type { EnvironmentConfig } from '../contracts/src/config.js';
 import { JOB_TYPES, type JobType } from '../contracts/src/intelligence.js';
 import type { IntelligenceWorker, WorkerRegistry } from './interfaces/index.js';
 import { MOCK_WORKERS } from './mocks/index.js';
+import { evidenceNormalizationWorker, externalCollectionWorker } from './adapters/index.js';
+import { evidenceClassificationWorker, performanceAnalysisWorker } from './analysis/index.js';
+import {
+  forecastModelSelectionWorker,
+  historicalBacktestingWorker,
+  statisticalForecastingWorker,
+} from './forecasting/index.js';
+import { adaptiveLearningWorker } from './learning/index.js';
+import { evidencePackGenerationWorker, strategicReasoningWorker } from './reasoning/index.js';
+import { reportVerificationWorker } from './verification/index.js';
 
 /** GEMINI: register production workers here, e.g. `statistical_forecasting: bqmlForecaster`. */
-export const PRODUCTION_WORKERS: WorkerRegistry = {};
+export const PRODUCTION_WORKERS: WorkerRegistry = {
+  external_collection: externalCollectionWorker,
+  evidence_normalization: evidenceNormalizationWorker,
+  evidence_classification: evidenceClassificationWorker,
+  performance_analysis: performanceAnalysisWorker,
+  statistical_forecasting: statisticalForecastingWorker,
+  historical_backtesting: historicalBacktestingWorker,
+  forecast_model_selection: forecastModelSelectionWorker,
+  adaptive_learning: adaptiveLearningWorker,
+  evidence_pack_generation: evidencePackGenerationWorker,
+  strategic_reasoning: strategicReasoningWorker,
+  report_verification: reportVerificationWorker,
+};
 
 export function resolveWorkers(cfg: Pick<EnvironmentConfig, 'mockWorkersAllowed'>, overrides: WorkerRegistry = {}): WorkerRegistry {
   const out: WorkerRegistry = {};

@@ -162,8 +162,8 @@ export async function runAcceptance(h: Harness): Promise<StepResult[]> {
       const run = await h.rt.orchestrator.getRun(r.body.result[0].runId);
       check(run?.status === 'succeeded', `daily run ${run?.status} ${JSON.stringify(run?.steps.filter((s) => s.status !== 'succeeded'))}`);
       const ext = run!.steps.find((s) => s.name === 'external_collection');
-      check(ext?.implementation?.kind === 'mock', 'collector is the labelled mock');
-      return `daily run ${run!.runId} succeeded; external_collection=${ext!.status} (mock)`;
+      check(ext?.implementation?.kind === 'production' || ext?.implementation?.kind === 'mock', `collector kind ${ext?.implementation?.kind}`);
+      return `daily run ${run!.runId} succeeded; external_collection=${ext!.status} (${ext!.implementation!.kind})`;
     });
 
     await step(13, 'After the grace period the missing department is unavailable and data is cut off', async () => {
@@ -181,9 +181,9 @@ export async function runAcceptance(h: Harness): Promise<StepResult[]> {
 
     await step(14, 'Forecasting step ran with the mock forecaster', async () => {
       const s = stepOf('forecasting');
-      check(s.status === 'succeeded' && s.implementation?.kind === 'mock', `forecasting ${JSON.stringify(s)}`);
+      check(s.status === 'succeeded' && (s.implementation?.kind === 'production' || s.implementation?.kind === 'mock'), `forecasting ${JSON.stringify(s)}`);
       const f = await h.call('GET', '/v1/forecasts');
-      check(f.body.isTestData === true, 'mock forecast must be labelled test data');
+      check(f.body.isTestData === true, 'fixture forecast must be labelled test data');
       return `forecast state ${f.body.state}, ${f.body.predictions.length} predictions, labelled test data`;
     });
 
