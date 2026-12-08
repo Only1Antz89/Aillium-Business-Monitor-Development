@@ -1,7 +1,7 @@
 # Resuming Claude (Stage 3)
 
-**Stage 3 starts only when Antz says "resume".** Until then Claude makes no
-changes beyond answering questions.
+**Stage 3 resumed on 8 Dec 2026.** Progress and the open decisions are in
+`STAGE3_PROGRESS.md`.
 
 ## Where Stage 1 left things (8 Dec 2026)
 

@@ -1,4 +1,6 @@
-# Known limitations and blockers (end of Stage 1)
+# Known limitations and blockers (updated in Stage 3, 8 Dec 2026)
+
+See `STAGE3_PROGRESS.md` for what Stage 3 changed.
 
 ## Blockers for live use (need Antz)
 
@@ -20,35 +22,45 @@
 
 ## Functional gaps (by design for Stage 1)
 
-- All intelligence is mock (Gemini Stage 2). Business Dev will show
-  "intelligence unavailable" states until production workers are registered.
+- Gemini's production workers are registered (Stage 2). Paid model calls
+  stay off, so strategic reasoning uses the deterministic, pack-grounded
+  synthesis in local and test environments only. `STAGE2_REVIEW.md` lists 4
+  fixes for Gemini before any paid profile is enabled.
 - KPIs with no AilliumOS source are sent as missing: demo-to-pilot
   conversion (no demo/pilot stages), first-week activation and week-four usage
   (no customer businesses onboarded; definitions await owner approval),
   monthly recurring revenue (no subscription billing), paid commitments.
-- `qualified_enquiries` uses lead status at export time (a lead qualified
-  after its day is not re-sent; corrections need a Stage 3 re-export path).
+- `qualified_enquiries` uses lead status at export time. Since Stage 3, Core
+  rechecks recent periods and sends changes as corrections: the 6 days before
+  yesterday, the week before last, and last month until the 10th. Older
+  changes are not re-sent.
 - `agent_workflow_success` can't see manual corrections after completion;
   marked provisional.
-- Department summaries: one per department per month; a second human
-  submission is refused (409). Agent replies that aren't valid JSON are sent
-  as incomplete with a reason.
+- Department summaries: one per department per month, plus one per
+  clarification round that a reviewer opens. Any other second submission is
+  refused (409). Agent replies that aren't valid JSON are sent as incomplete,
+  with a reason.
 - Only the summary request owner (first admin or `ABMD_REQUESTER_USER_ID`)
   starts agent requests; if that person lacks access to a department, that
   department's request fails and is retried.
 - Business Dev launcher is admin-only behind `VITE_BUSINESS_DEV_ENABLED`;
   Sales & Business Development members reach it from their notices (or the
-  URL). No charts yet: tables and figures only (no fake charts).
+  URL). Charts show only the figures that came back; gaps are missing.
 - Notifications use the existing notification centre; mobile push delivery
   of these notices has **not** been tested.
-- Pauses and month-close controls exist in the API (operate scope) but have no
-  Portal UI.
-- No dedicated rate-limit test; no browser screenshot review of Business Dev.
+- Pause and month-close controls are in Settings for operators. Pauses apply
+  to this business only.
+- Rate-limit and burst tests run in-process. They say nothing about Cloud Run
+  or Firestore latency, and the memory store serialises writes, so concurrent
+  idempotency must be re-checked on Firestore in `gcp-dev`.
 - Full Core jest suite was not run (only the new spec and the AppModule spec).
 
 ## Pre-existing issues seen (not caused by ABMD)
 
 - Portal tests "desktop bell offers clock and hand…" and "Workplace helpers"
-  fail on the base branch.
+  failed on the base branch. Fixed on this branch: both tests now match the
+  current code.
+- Core CI `database` job: 4 suites need disposable databases that the job
+  doesn't create. This also fails on the base branch.
 - Portal API contract check lists two missing Core routes under
   `/operating-mode/departments/:id/assist`.
