@@ -82,7 +82,7 @@ Steps:
      ICO/legislation on AI and data);
    - apply recency.
    Keep the top 30.
-3. **Curate with a model (`gemini-daily`), only when
+3. **Curate with a model (`gemini-daily`: Gemini Hydrogen, medium), only when
    `ctx.budget.paidModelsAllowed`.** Pick 5 to 10 items the owner needs to
    know. Write one plain UK-English `whyItMatters` line per item, tied to
    IntAillium's business: for example "Affects how you price agent work for
@@ -204,7 +204,8 @@ categories. G1 and G4 read the weights.
 
 ### Order and rollout
 
-1. G0, then G4, then G2, then G1 (gives the weekly news feed).
+1. G0, then G4, then G2 (on hold, see AMIE above), then G1 (gives the weekly
+   news feed).
 2. G3 (gives a filled profile, competitors and growth angles).
 3. G5.
 
@@ -214,15 +215,36 @@ categories. G1 and G4 read the weights.
 - Register production workers in `PRODUCTION_WORKERS` in
   `intelligence/registry.ts`.
 
-Nothing runs on gcp-dev or live until Antz approves:
-- **Model budget.** Claude proposed Gemini Flash (`gemini-daily`) with a hard
-  £5 monthly cap. Until a budget is approved, `paidModelsAllowed` stays false,
-  and G1/G3 return `insufficient_data` or low-confidence deterministic output.
-- **Sources.** ONS, GOV.UK, Bank of England and legislation.gov.uk are free
-  under the Open Government Licence. Antz approves each source's licence and
-  the news feed list.
-- **Scheduler.** The gcp-dev Scheduler is paused. Claude resumes it only on
-  Antz's go-ahead.
+Antz's decisions (8 Dec 2026, 23:18):
+- **Models.**
+  - Daily and weekly tracking (`gemini-daily`, so G1, G3 and G4's model use)
+    runs on **Gemini Hydrogen at medium reasoning**, with a **hard £10 a month
+    cap**.
+  - End-of-month processing of the business data (the monthly strategic and
+    verification work) runs on **Gemini Carbon at high reasoning**.
+  - Confirm the exact Vertex model IDs, EU availability and support for the
+    reasoning level before setting `modelId`. Propose them in the profiles;
+    Claude applies them and Antz's approval goes in `budgetApprovedBy`.
+  - Do not silently substitute another model or a lower effort.
+  - Until the profiles are applied, `paidModelsAllowed` stays false and G1/G3
+    return `insufficient_data` or low-confidence deterministic output.
+- **Sources.** Approved: the free official sources (ONS, GOV.UK, Bank of
+  England, legislation.gov.uk; Open Government Licence) and the news feed list
+  above.
+- **Scheduler.** Approved: the gcp-dev daily schedule may be un-paused. Claude
+  does this.
+
+### Overlap with AMIE (read before G2)
+
+Antz has also asked Claude to build the Aillium Market Intelligence Engine
+(AMIE), the external research and collection layer, with Last30Days as its
+first research engine. External collection is Claude's under that brief, and
+Gemini should not build another collector.
+
+- **Hold G2** until Claude confirms whether the news feeds are collected by AMIE
+  or by the `public_news` adapter. Either way, G1 reads the same
+  `external_evidence` (or the AMIE intelligence interface Claude publishes).
+- **G0, G1, G3, G4 and G5 are unaffected.** Do them in order.
 
 ## Hard limits (unchanged)
 
