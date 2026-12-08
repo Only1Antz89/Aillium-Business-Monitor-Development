@@ -100,4 +100,5 @@ export const STATE = {
   rateLimits: 'rate_limits',
   settings: 'tenant_settings',
   workerResults: 'worker_results',
+  amieAlerts: 'amie_alerts',
 } as const;

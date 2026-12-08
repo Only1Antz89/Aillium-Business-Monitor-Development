@@ -171,11 +171,11 @@ describe('ingestion validation (aggregate only)', () => {
 });
 
 describe('MCP server is read-only', () => {
-  it('lists exactly the 16 brief tools, all read-only', async () => {
+  it('lists exactly the 16 brief tools plus the 2 AMIE tools, all read-only', async () => {
     const r = await mcp(h, 'tools/list');
     const names = r.body.result.tools.map((t: { name: string }) => t.name).sort();
     expect(names).toEqual(
-      ['get_brand_intelligence', 'get_business_goals', 'get_business_opportunities', 'get_business_overview', 'get_business_profile', 'get_business_risks', 'get_competitor_updates', 'get_department_intelligence', 'get_evidence_record', 'get_forecast', 'get_kpi_performance', 'get_latest_monthly_report', 'get_market_intelligence', 'get_recommendation_outcomes', 'get_report_history', 'get_strategic_recommendations'],
+      ['get_brand_intelligence', 'get_business_goals', 'get_business_opportunities', 'get_business_overview', 'get_business_profile', 'get_business_risks', 'get_competitor_updates', 'get_department_intelligence', 'get_evidence_record', 'get_forecast', 'get_kpi_performance', 'get_latest_monthly_report', 'get_market_intelligence', 'get_market_intelligence_items', 'get_market_trends', 'get_recommendation_outcomes', 'get_report_history', 'get_strategic_recommendations'],
     );
     for (const t of r.body.result.tools) {
       expect(t.annotations.readOnlyHint).toBe(true);

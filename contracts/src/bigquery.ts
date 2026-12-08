@@ -108,6 +108,12 @@ export const TABLE_SPECS: TableSpec[] = [
   DEFAULT('pipeline_runs', 'Daily and month-close run history.', [c('kind', 'kind', 'STRING', 'Run kind'), c('period_key', 'period', 'STRING', 'Period'), c('status', 'status', 'STRING', 'Status')], ['tenant_id', 'kind', 'period_key']),
   DEFAULT('model_usage_ledger', 'Model usage and spend ledger.', [c('budget_month', 'budgetMonth', 'STRING', 'YYYY-MM'), c('status', 'status', 'STRING', 'Reservation status'), c('estimated_cost_minor', 'estimatedCostMinor', 'INT64', 'Estimate, pence'), c('actual_cost_minor', 'actualCostMinor', 'INT64', 'Actual, pence')], ['tenant_id', 'budget_month']),
   DEFAULT('report_publication_state', 'Published report versions.', [c('report_id', 'reportId', 'STRING', 'Report'), c('report_version', 'reportVersion', 'INT64', 'Version')]),
+  DEFAULT('market_intelligence', 'AMIE: deduplicated external intelligence, versioned (untrusted).', [c('area', 'area', 'STRING', 'Intelligence area'), c('status', 'status', 'STRING', 'accepted, downranked or rejected'), c('cluster_id', 'clusterId', 'STRING', 'Event cluster'), c('url_hash', 'urlHash', 'STRING', 'Canonical URL sha256'), c('published_at', 'publishedAt', 'TIMESTAMP', 'Publisher time'), c('relevance', 'relevance.score', 'FLOAT64', 'Relevance 0..1')], ['tenant_id', 'area', 'status']),
+  DEFAULT('research_providers', 'AMIE: research provider registry and health.', [c('provider_id', 'providerId', 'STRING', 'Provider'), c('enabled', 'enabled', 'BOOL', 'Enabled')]),
+  DEFAULT('research_profiles', 'AMIE: research profile per business.', [c('profile_id', 'profileId', 'STRING', 'Profile')]),
+  DEFAULT('research_runs', 'AMIE: collection and trend runs.', [c('run_id', 'runId', 'STRING', 'Run'), c('mode', 'mode', 'STRING', 'daily, weekly or manual'), c('status', 'status', 'STRING', 'Status')], ['tenant_id', 'mode']),
+  DEFAULT('intelligence_trends', 'AMIE: weekly term and competitor activity comparison.', [c('week_key', 'weekKey', 'STRING', 'ISO week')]),
+  DEFAULT('intelligence_links', 'AMIE: links from intelligence to decisions and outcomes.', [c('intelligence_id', 'intelligenceId', 'STRING', 'Intelligence item'), c('kind', 'kind', 'STRING', 'Link kind')], ['tenant_id', 'intelligence_id']),
   {
     table: 'audit_events',
     description: 'Security and operational audit trail.',

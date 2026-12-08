@@ -1128,6 +1128,126 @@
       ],
       "additionalProperties": false
     },
+    "IntelligenceLinkInput": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "opportunity",
+            "risk",
+            "recommendation",
+            "decision",
+            "project",
+            "outcome",
+            "usefulness"
+          ]
+        },
+        "refId": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "useful": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "IntelligenceListParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "area": {
+          "type": "string",
+          "enum": [
+            "competitor",
+            "technology",
+            "open_source",
+            "market",
+            "marketing",
+            "risk"
+          ]
+        },
+        "status": {
+          "default": "accepted",
+          "type": "string",
+          "enum": [
+            "accepted",
+            "downranked",
+            "rejected",
+            "all"
+          ]
+        },
+        "q": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "competitor": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 730
+        },
+        "sort": {
+          "default": "relevance",
+          "type": "string",
+          "enum": [
+            "relevance",
+            "recent"
+          ]
+        },
+        "alertsOnly": {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "limit": {
+          "default": 50,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
     "KpiDefinitionInput": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2852,6 +2972,244 @@
       ],
       "additionalProperties": false
     },
+    "ResearchProfileInput": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "topics": {
+          "maxItems": 80,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "topicId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+              },
+              "area": {
+                "type": "string",
+                "enum": [
+                  "competitor",
+                  "technology",
+                  "open_source",
+                  "market",
+                  "marketing",
+                  "risk"
+                ]
+              },
+              "query": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 200
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "topicId",
+              "area",
+              "query",
+              "label"
+            ]
+          }
+        },
+        "competitors": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "aliases": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "website": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "feeds": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "aliases",
+              "website",
+              "feeds"
+            ]
+          }
+        },
+        "feeds": {
+          "maxItems": 80,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "publisher": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "area": {
+                "type": "string",
+                "enum": [
+                  "competitor",
+                  "technology",
+                  "open_source",
+                  "market",
+                  "marketing",
+                  "risk"
+                ]
+              },
+              "topic": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "credibility": {
+                "type": "string",
+                "enum": [
+                  "official",
+                  "primary",
+                  "established_media",
+                  "research",
+                  "community",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "url",
+              "publisher",
+              "area",
+              "topic",
+              "credibility"
+            ]
+          }
+        },
+        "existingCapabilities": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "dependencies": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "thresholds": {
+          "type": "object",
+          "properties": {
+            "accept": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "downrank": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "alert": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "accept",
+            "downrank",
+            "alert"
+          ]
+        },
+        "notifications": {
+          "type": "object",
+          "properties": {
+            "alerts": {
+              "type": "boolean"
+            },
+            "maxAlertsPerDay": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "alerts",
+            "maxAlertsPerDay"
+          ]
+        }
+      },
+      "required": [
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "ResearchProviderInput": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "reason": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 400
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "additionalProperties": false
+    },
     "SeriesParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2967,7 +3325,8 @@
         "social_listening",
         "consumer_trends",
         "industry_reports",
-        "market_data"
+        "market_data",
+        "market_intelligence"
       ]
     },
     "SourceReference": {

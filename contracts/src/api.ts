@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { Id, IsoDate, PeriodKey, TenantId, UtcTimestamp } from './common.js';
+import { IntelligenceArea, IntelligenceLink, ResearchProfile } from './amie.js';
 import {
   BusinessMaturity,
   KpiCalculation,
@@ -257,3 +258,41 @@ export const SeriesParams = z.object({
 });
 
 export const SourceCategoryParam = SourceCategory;
+
+// ── AMIE (market intelligence) ──────────────────────────────────────────────
+
+export const IntelligenceListParams = z.object({
+  area: IntelligenceArea.optional(),
+  status: z.enum(['accepted', 'downranked', 'rejected', 'all']).default('accepted'),
+  q: z.string().max(120).optional(),
+  competitor: z.string().max(200).optional(),
+  days: z.coerce.number().int().min(1).max(730).optional(),
+  sort: z.enum(['relevance', 'recent']).default('relevance'),
+  alertsOnly: z.enum(['true', 'false']).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  cursor: z.string().max(200).optional(),
+});
+
+export const ResearchProviderInput = z.strictObject({
+  enabled: z.boolean(),
+  reason: z.string().max(400).nullable().default(null),
+});
+
+export const ResearchProfileInput = z.strictObject({
+  expectedRevision: z.number().int().min(0),
+  enabled: z.boolean().optional(),
+  topics: ResearchProfile.shape.topics.optional(),
+  competitors: ResearchProfile.shape.competitors.optional(),
+  feeds: ResearchProfile.shape.feeds.optional(),
+  existingCapabilities: ResearchProfile.shape.existingCapabilities.optional(),
+  dependencies: ResearchProfile.shape.dependencies.optional(),
+  thresholds: ResearchProfile.shape.thresholds.optional(),
+  notifications: ResearchProfile.shape.notifications.optional(),
+});
+
+export const IntelligenceLinkInput = z.strictObject({
+  kind: IntelligenceLink.shape.kind,
+  refId: Id.nullable().default(null),
+  note: z.string().max(1000).nullable().default(null),
+  useful: z.boolean().nullable().default(null),
+});

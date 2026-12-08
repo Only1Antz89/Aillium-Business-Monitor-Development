@@ -15,6 +15,10 @@
 import { z } from 'zod';
 import {
   CompetitorInput,
+  IntelligenceLinkInput,
+  IntelligenceListParams,
+  ResearchProfileInput,
+  ResearchProviderInput,
   DepartmentSubmissionInput,
   CompanyKnowledgeSyncInput,
   DepartmentSyncInput,
@@ -36,6 +40,7 @@ import {
 import { Id, PeriodKey } from '../../contracts/src/common.js';
 import { getProfile, getSettings, listDepartments, saveCompetitor, saveObjective, syncDepartments, updateProfile, updateSettings, updateSource } from '../domain/business.js';
 import * as insights from '../domain/insights.js';
+import * as amie from '../amie/read.js';
 import { getCompanyKnowledge, syncCompanyKnowledge } from '../domain/knowledge.js';
 import { getDefinition, ingestObservations, kpiSeries, upsertDefinition } from '../domain/kpis.js';
 import type { Platform } from '../domain/platform.js';
@@ -165,6 +170,21 @@ export const ROUTES: RouteDef[] = [
       return upsertDefinition(p, tenantId, params.kpiId!, input, actorOf(principal), { expectedRevision, changeReason });
     },
   }),
+  // ── Market intelligence (AMIE) ────────────────────────────────────────
+  route({ id: 'getIntelligenceOverview', method: 'get', path: '/v1/intelligence/overview', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: 'Market intelligence overview: new items by area, alerts, top items, last run and provider health', handler: ({ p, tenantId }) => amie.overview(p, tenantId) }),
+  route({
+    id: 'listIntelligence', method: 'get', path: '/v1/intelligence', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: 'External intelligence items (untrusted public content), filtered and ranked', query: IntelligenceListParams,
+    handler: async ({ p, tenantId, query }) => paginate(await amie.listIntelligence(p, tenantId, { area: query.area, status: query.status, q: query.q, competitor: query.competitor, days: query.days, sort: query.sort, alertsOnly: query.alertsOnly === 'true' }), query),
+  }),
+  route({ id: 'getIntelligenceTrends', method: 'get', path: '/v1/intelligence/trends', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: 'Latest weekly trend comparison (terms, competitor activity, recurring problems)', handler: ({ p, tenantId }) => amie.latestTrends(p, tenantId) }),
+  route({ id: 'getIntelligenceComparisons', method: 'get', path: '/v1/intelligence/comparisons', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: '30/60/90/180/365-day comparisons; windows without enough history say so', handler: ({ p, tenantId }) => amie.comparisons(p, tenantId) }),
+  route({ id: 'listResearchRuns', method: 'get', path: '/v1/intelligence/runs', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: 'Collection and trend runs with per-provider results', handler: async ({ p, tenantId }) => ({ runs: await amie.listRuns(p, tenantId) }) }),
+  route({ id: 'listResearchProviders', method: 'get', path: '/v1/intelligence/providers', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: 'Research providers with usage rights, cost model, health and whether they may run', handler: async ({ p, tenantId }) => ({ providers: await amie.providersView(p, tenantId) }) }),
+  route({ id: 'getResearchProfile', method: 'get', path: '/v1/intelligence/profile', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: 'Research profile: topics, competitors, feeds, thresholds', handler: ({ p, tenantId }) => amie.profileView(p, tenantId) }),
+  route({ id: 'getIntelligenceItem', method: 'get', path: '/v1/intelligence/items/:id', surface: 'api', scope: 'abmd.read', tag: 'Market intelligence', summary: 'One item with scoring, versions, engagement history, related coverage and links', handler: ({ p, tenantId, params }) => amie.intelligenceItem(p, tenantId, Id.parse(params.id)) }),
+  route({ id: 'updateResearchProfile', method: 'put', path: '/v1/intelligence/profile', surface: 'api', scope: 'abmd.admin', tag: 'Market intelligence', summary: 'Edit the research profile (topics, competitors, feeds, thresholds)', body: ResearchProfileInput, write: true, handler: ({ p, tenantId, principal, body }) => amie.updateResearchProfile(p, tenantId, actorOf(principal), body) }),
+  route({ id: 'updateResearchProvider', method: 'put', path: '/v1/intelligence/providers/:providerId', surface: 'api', scope: 'abmd.admin', tag: 'Market intelligence', summary: 'Enable or disable a free research provider (paid or credentialed ones are refused)', body: ResearchProviderInput, write: true, handler: ({ p, tenantId, principal, params, body }) => amie.setProviderEnabled(p, tenantId, actorOf(principal), Id.parse(params.providerId), body.enabled, body.reason) }),
+  route({ id: 'linkIntelligence', method: 'post', path: '/v1/intelligence/items/:id/links', surface: 'api', scope: 'abmd.admin', tag: 'Market intelligence', summary: 'Record what an item led to (opportunity, risk, decision, outcome) or whether it was useful', body: IntelligenceLinkInput, write: true, status: 201, handler: ({ p, tenantId, principal, params, body }) => amie.addLink(p, tenantId, actorOf(principal), Id.parse(params.id), body) }),
   route({ id: 'createCompetitor', method: 'post', path: '/v1/competitors', surface: 'api', scope: 'abmd.admin', tag: 'Intelligence', summary: 'Approve a competitor for public monitoring', body: CompetitorInput, write: true, status: 201, handler: ({ p, tenantId, principal, body }) => saveCompetitor(p, tenantId, actorOf(principal), null, body) }),
   route({ id: 'updateCompetitor', method: 'put', path: '/v1/competitors/:competitorId', surface: 'api', scope: 'abmd.admin', tag: 'Intelligence', summary: 'Revise a competitor', body: CompetitorInput, write: true, handler: ({ p, tenantId, principal, params, body }) => saveCompetitor(p, tenantId, actorOf(principal), params.competitorId!, body) }),
   route({ id: 'updateSource', method: 'put', path: '/v1/sources/:sourceId', surface: 'api', scope: 'abmd.admin', tag: 'Settings', summary: 'Approve, pause or configure a source (activation needs a licence review)', body: SourceUpdateInput, write: true, handler: ({ p, tenantId, principal, params, body }) => updateSource(p, tenantId, actorOf(principal), params.sourceId!, body) }),

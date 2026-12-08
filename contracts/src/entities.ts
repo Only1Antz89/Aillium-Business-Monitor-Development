@@ -9,6 +9,7 @@
  * with `supersedesRevision` and `changeReason`. Nothing is updated in place.
  */
 import { z } from 'zod';
+import { IntelligenceLink, IntelligenceTrend, MarketIntelligence, ResearchProfile, ResearchProvider, ResearchRun } from './amie.js';
 import {
   DataOrigin,
   EvidenceRef,
@@ -287,6 +288,7 @@ export const SourceCategory = z.enum([
   'consumer_trends',
   'industry_reports',
   'market_data',
+  'market_intelligence',
 ]);
 
 export const SourceRegistryEntry = RecordEnvelope.extend({
@@ -736,6 +738,12 @@ export const ENTITY_SCHEMAS = {
   model_usage_ledger: ModelUsageLedgerEntry,
   report_publication_state: ReportPublicationState,
   audit_events: AuditEvent,
+  market_intelligence: MarketIntelligence,
+  research_providers: ResearchProvider,
+  research_profiles: ResearchProfile,
+  research_runs: ResearchRun,
+  intelligence_trends: IntelligenceTrend,
+  intelligence_links: IntelligenceLink,
 } as const;
 export type EntityTable = keyof typeof ENTITY_SCHEMAS;
 export const ENTITY_TABLES = Object.keys(ENTITY_SCHEMAS) as EntityTable[];
