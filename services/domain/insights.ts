@@ -159,8 +159,17 @@ export async function overview(p: Platform, tenantId: string) {
     latestList<Stored<ForecastRun>>(p, 'forecast_runs', tenantId, {}, 5),
   ]);
   const perf = await performance(p, tenantId, 'month', sixMonthsAgo, thisMonth);
+  // Monthly figures exist only after a month close. Until then, a KPI reported
+  // daily shows its latest real day (labelled with that day), never "missing"
+  // when a figure exists.
+  const daily = await performance(p, tenantId, 'day', periodKeyFor(new Date(now.getTime() - 35 * 86_400_000), 'day'), periodKeyFor(now, 'day'));
+  const headline = perf.kpis.map((k) => {
+    if (k.latest) return k;
+    const d = daily.kpis.find((x) => x.kpiId === k.kpiId);
+    return d?.latest ? { ...k, latest: d.latest, change: d.change, available: true, reason: null } : k;
+  });
   const states: HonestState[] = [];
-  const anyObservation = perf.kpis.some((k) => k.latest);
+  const anyObservation = headline.some((k) => k.latest);
   if (!anyObservation) states.push('collecting_initial_data');
   const monthsWithData = Math.max(0, ...perf.kpis.map((k) => k.points.filter((pt) => pt.state !== 'missing').length));
   if (monthsWithData < MIN_FORECAST_HISTORY_MONTHS) states.push('insufficient_history');
@@ -174,7 +183,7 @@ export async function overview(p: Platform, tenantId: string) {
     generatedAt: now.toISOString(),
     period: { current: periodBounds(thisMonth), previous: lastMonth },
     states,
-    performance: perf.kpis.map((k) => ({ kpiId: k.kpiId, name: k.name, unit: k.unit, latest: k.latest, change: k.change, available: k.available, reason: k.reason })),
+    performance: headline.map((k) => ({ kpiId: k.kpiId, name: k.name, unit: k.unit, latest: k.latest, change: k.change, available: k.available, reason: k.reason })),
     objectives: objectives
       .filter((o) => o.status !== 'cancelled')
       .map((o) => ({ id: o.id, title: o.title, status: o.status, priority: o.priority, approved: o.approval.approved, progress: o.progress, targetDate: o.targetDate })),
