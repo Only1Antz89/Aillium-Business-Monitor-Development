@@ -26,7 +26,7 @@ if (!profileId || !token) {
   process.exit(2);
 }
 
-const cfg = loadConfig();
+const cfg = loadConfig().config;
 const profile = cfg.modelProfiles.find((p) => p.profileId === profileId);
 if (!profile) throw new Error(`No profile ${profileId} in ${cfg.name}`);
 if (profile.provider !== 'vertex-gemini') throw new Error(`${profileId} is not a Vertex Gemini profile`);
@@ -36,7 +36,7 @@ if (loc !== 'eu' && !loc.startsWith('europe-')) throw new Error(`Refusing non-EU
 if (!profile.reasoningEffort) throw new Error('Profile has no reasoning level to verify');
 
 const host = loc === 'eu' ? 'https://aiplatform.eu.rep.googleapis.com' : `https://${loc}-aiplatform.googleapis.com`;
-const url = `${host}/v1/projects/${encodeURIComponent(cfg.gcp.projectId)}/locations/${encodeURIComponent(loc)}/publishers/google/models/${encodeURIComponent(profile.modelId)}:generateContent`;
+const url = `${host}/v1/projects/${encodeURIComponent(cfg.gcp!.projectId)}/locations/${encodeURIComponent(loc)}/publishers/google/models/${encodeURIComponent(profile.modelId)}:generateContent`;
 
 async function call(level: string) {
   const res = await fetch(url, {
