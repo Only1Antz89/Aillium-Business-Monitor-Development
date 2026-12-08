@@ -38,7 +38,7 @@ import * as insights from '../domain/insights.js';
 import { getDefinition, ingestObservations, kpiSeries, upsertDefinition } from '../domain/kpis.js';
 import type { Platform } from '../domain/platform.js';
 import { linkRecommendationWork, recordOutcome, setRecommendationStatus } from '../domain/recommendations.js';
-import { listSubmissions, reviewSubmission, submitDepartmentSummary } from '../domain/submissions.js';
+import { listSubmissions, pendingClarifications, reviewSubmission, submitDepartmentSummary } from '../domain/submissions.js';
 import type { Orchestrator } from '../orchestration/pipeline.js';
 import type { Principal, Scope } from '../shared/auth.js';
 import { Errors } from '../shared/errors.js';
@@ -231,6 +231,7 @@ export const ROUTES: RouteDef[] = [
       return {
         kpis: defs.filter((d) => d.status === 'active').map((d) => ({ kpiId: d.kpiId, definitionVersion: d.definitionVersion, type: d.calculation.type, rule: d.calculation.rule, params: d.calculation.params, maturityDays: d.calculation.type === 'cohort_ratio' ? d.calculation.maturityDays : null, granularities: d.granularities, sourceSystems: d.sourceSystems })),
         submissionMonth: open?.value.periodKey ?? month,
+        clarifications: await pendingClarifications(p, tenantId, open?.value.periodKey ?? month),
       };
     },
   }),

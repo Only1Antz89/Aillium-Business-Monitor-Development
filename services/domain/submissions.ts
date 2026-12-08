@@ -168,3 +168,18 @@ export async function refreshSubmissionStatuses(p: Platform, tenantId: string, p
 export async function listSubmissions(p: Platform, tenantId: string, periodKey: string, asOf?: string) {
   return (await p.stores.records.list<Stored<DepartmentSummary>>('department_summaries', tenantId, { where: { period: periodKey }, limit: 500, asOf })).items;
 }
+
+/**
+ * Departments asked to clarify their summary for this month, so Core can ask
+ * the department again. Only the reviewer's note and the revision go back;
+ * the resubmission uses a new idempotency key per revision.
+ */
+export async function pendingClarifications(p: Platform, tenantId: string, periodKey: string) {
+  const out: Array<{ departmentId: string; revision: number; request: string | null }> = [];
+  for (const dept of await listDepartments(p, tenantId)) {
+    if (dept.status !== 'active' || !dept.participation.enabled) continue;
+    const latest = await p.stores.records.latest<Stored<DepartmentSummary>>('department_summaries', tenantId, submissionId(tenantId, dept.departmentId, periodKey));
+    if (latest?.status === 'requires_clarification') out.push({ departmentId: dept.departmentId, revision: latest.revision, request: latest.clarificationRequest });
+  }
+  return out;
+}
