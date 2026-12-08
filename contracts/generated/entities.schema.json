@@ -9544,6 +9544,1979 @@
         "dataOrigin"
       ],
       "additionalProperties": false
+    },
+    "amie_research_profiles": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_research_profile"
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "competitors": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "competitorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "aliases": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 100
+                }
+              },
+              "website": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "competitorId",
+              "name",
+              "aliases",
+              "website",
+              "enabled"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "topics": {
+          "maxItems": 80,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "topicId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+              },
+              "area": {
+                "type": "string",
+                "enum": [
+                  "competitor",
+                  "technology",
+                  "open_source",
+                  "market",
+                  "marketing",
+                  "risk"
+                ]
+              },
+              "query": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 200
+              },
+              "keywords": {
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 60
+                }
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "topicId",
+              "area",
+              "query",
+              "keywords",
+              "enabled"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "dependencies": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          }
+        },
+        "excludeTerms": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          }
+        },
+        "windowDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "schedule": {
+          "type": "object",
+          "properties": {
+            "dailyHourLocal": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23
+            },
+            "weeklyDay": {
+              "type": "string",
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            }
+          },
+          "required": [
+            "dailyHourLocal",
+            "weeklyDay"
+          ],
+          "additionalProperties": false
+        },
+        "alerts": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "maxPerDay": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "minScore": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "enabled",
+            "maxPerDay",
+            "minScore"
+          ],
+          "additionalProperties": false
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "dailyMinor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "monthlyMinor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "dailyMinor",
+            "monthlyMinor"
+          ],
+          "additionalProperties": false
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3650
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "profileId",
+        "name",
+        "enabled",
+        "competitors",
+        "topics",
+        "dependencies",
+        "excludeTerms",
+        "windowDays",
+        "schedule",
+        "alerts",
+        "budget",
+        "retentionDays"
+      ],
+      "additionalProperties": false
+    },
+    "amie_providers": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_provider"
+        },
+        "providerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "engine": {
+          "type": "string",
+          "enum": [
+            "last30days",
+            "rss",
+            "nvd"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "accessMethod": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "credibility": {
+          "type": "string",
+          "enum": [
+            "official",
+            "primary",
+            "established_publication",
+            "community",
+            "unknown"
+          ]
+        },
+        "commercialUse": {
+          "type": "string",
+          "enum": [
+            "permitted",
+            "permitted_with_attribution",
+            "restricted",
+            "prohibited",
+            "unknown"
+          ]
+        },
+        "termsUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retentionDays": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trainingAllowed": {
+          "type": "boolean"
+        },
+        "apiLimits": {
+          "type": "object",
+          "properties": {
+            "requestsPerRun": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "minSecondsBetweenRuns": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "requestsPerRun",
+            "minSecondsBetweenRuns"
+          ],
+          "additionalProperties": false
+        },
+        "pricing": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "enum": [
+                "free",
+                "free_tier",
+                "paid"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "model",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "credentialsRef": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "areas": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "competitor",
+              "technology",
+              "open_source",
+              "market",
+              "marketing",
+              "risk"
+            ]
+          }
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "disabledReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "approvedBy": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "health": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "healthy",
+                "degraded",
+                "failing",
+                "never_run",
+                "disabled"
+              ]
+            },
+            "lastSuccessAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lastAttemptAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lastError": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "consecutiveFailures": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "status",
+            "lastSuccessAt",
+            "lastAttemptAt",
+            "lastError",
+            "consecutiveFailures"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "providerId",
+        "name",
+        "engine",
+        "target",
+        "accessMethod",
+        "credibility",
+        "commercialUse",
+        "termsUrl",
+        "attribution",
+        "retentionDays",
+        "trainingAllowed",
+        "apiLimits",
+        "pricing",
+        "credentialsRef",
+        "areas",
+        "enabled",
+        "disabledReason",
+        "approvedBy",
+        "health"
+      ],
+      "additionalProperties": false
+    },
+    "amie_intelligence": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_intelligence"
+        },
+        "interfaceVersion": {
+          "type": "string",
+          "const": "amie.v1"
+        },
+        "researchProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "topicIds": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+          }
+        },
+        "providerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "sourceItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "canonicalUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "area": {
+          "type": "string",
+          "enum": [
+            "competitor",
+            "technology",
+            "open_source",
+            "market",
+            "marketing",
+            "risk"
+          ]
+        },
+        "relatedEntities": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "publishedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "firstSeenAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "collectedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "observations": {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "observedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+              },
+              "providerId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+              },
+              "engagement": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "observedAt",
+              "providerId",
+              "engagement"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "relevance": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "factors": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "method": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          "required": [
+            "score",
+            "factors",
+            "method"
+          ],
+          "additionalProperties": false
+        },
+        "credibility": {
+          "type": "object",
+          "properties": {
+            "tier": {
+              "type": "string",
+              "enum": [
+                "official",
+                "primary",
+                "established_publication",
+                "community",
+                "unknown"
+              ]
+            },
+            "signals": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            }
+          },
+          "required": [
+            "tier",
+            "signals"
+          ],
+          "additionalProperties": false
+        },
+        "claimType": {
+          "type": "string",
+          "enum": [
+            "fact",
+            "reported_claim",
+            "opinion",
+            "speculation",
+            "prediction",
+            "unknown"
+          ]
+        },
+        "filter": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "downranked",
+                "rejected"
+              ]
+            },
+            "reasons": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            }
+          },
+          "required": [
+            "status",
+            "reasons"
+          ],
+          "additionalProperties": false
+        },
+        "contentHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "simhash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "duplicateOf": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clusterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "objectiveIds": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+          }
+        },
+        "usage": {
+          "type": "object",
+          "properties": {
+            "licence": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "attribution": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "retentionUntil": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+            },
+            "trainingAllowed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "licence",
+            "attribution",
+            "retentionUntil",
+            "trainingAllowed"
+          ],
+          "additionalProperties": false
+        },
+        "untrusted": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "interfaceVersion",
+        "researchProfileId",
+        "topicIds",
+        "providerId",
+        "sourceItemId",
+        "sourceUrl",
+        "canonicalUrl",
+        "publisher",
+        "title",
+        "excerpt",
+        "area",
+        "relatedEntities",
+        "publishedAt",
+        "firstSeenAt",
+        "lastSeenAt",
+        "collectedAt",
+        "observations",
+        "relevance",
+        "credibility",
+        "claimType",
+        "filter",
+        "contentHash",
+        "simhash",
+        "duplicateOf",
+        "clusterId",
+        "objectiveIds",
+        "usage",
+        "untrusted"
+      ],
+      "additionalProperties": false
+    },
+    "amie_clusters": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_cluster"
+        },
+        "interfaceVersion": {
+          "type": "string",
+          "const": "amie.v1"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "area": {
+          "type": "string",
+          "enum": [
+            "competitor",
+            "technology",
+            "open_source",
+            "market",
+            "marketing",
+            "risk"
+          ]
+        },
+        "topicIds": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+          }
+        },
+        "relatedEntities": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "intelligenceIds": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+          }
+        },
+        "independentSources": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "firstSeenAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "topScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "interfaceVersion",
+        "title",
+        "area",
+        "topicIds",
+        "relatedEntities",
+        "intelligenceIds",
+        "independentSources",
+        "firstSeenAt",
+        "lastSeenAt",
+        "topScore"
+      ],
+      "additionalProperties": false
+    },
+    "amie_runs": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_run"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "daily",
+            "weekly",
+            "manual"
+          ]
+        },
+        "startedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "succeeded",
+            "partial",
+            "failed",
+            "skipped"
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "providers": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "providerId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "succeeded",
+                  "failed",
+                  "skipped"
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fetched": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "providerId",
+              "status",
+              "reason",
+              "fetched",
+              "durationMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "fetched": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "new": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seenAgain": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "nearDuplicates": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "rejected": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "downranked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "accepted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "alerts": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "fetched",
+            "new",
+            "seenAgain",
+            "nearDuplicates",
+            "rejected",
+            "downranked",
+            "accepted",
+            "alerts"
+          ],
+          "additionalProperties": false
+        },
+        "estimatedCostMinor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "costBasis": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "kind",
+        "startedAt",
+        "finishedAt",
+        "status",
+        "note",
+        "providers",
+        "counts",
+        "estimatedCostMinor",
+        "costBasis"
+      ],
+      "additionalProperties": false
+    },
+    "amie_weekly_trends": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_weekly_trends"
+        },
+        "interfaceVersion": {
+          "type": "string",
+          "const": "amie.v1"
+        },
+        "weekKey": {
+          "type": "string",
+          "pattern": "^(D:\\d{4}-\\d{2}-\\d{2}|W:\\d{4}-W\\d{2}|M:\\d{4}-\\d{2})$"
+        },
+        "rows": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "area": {
+                "type": "string",
+                "enum": [
+                  "competitor",
+                  "technology",
+                  "open_source",
+                  "market",
+                  "marketing",
+                  "risk"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "thisWeek": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "previousAverage": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "weeksOfHistory": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "emerging",
+                  "rising",
+                  "steady",
+                  "declining",
+                  "new",
+                  "insufficient_history"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "area",
+              "label",
+              "thisWeek",
+              "previousAverage",
+              "weeksOfHistory",
+              "direction"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "recurringProblems": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "clusterIds": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                }
+              }
+            },
+            "required": [
+              "label",
+              "clusterIds"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "interfaceVersion",
+        "weekKey",
+        "rows",
+        "recurringProblems"
+      ],
+      "additionalProperties": false
+    },
+    "amie_alerts": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_alert"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "security_vulnerability",
+            "competitor_release",
+            "model_pricing",
+            "regulatory_change",
+            "open_source_discovery",
+            "commercial_opportunity"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "clusterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "intelligenceIds": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+          }
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "raisedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "delivered",
+            "dismissed"
+          ]
+        },
+        "deliveredAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "kind",
+        "title",
+        "clusterId",
+        "intelligenceIds",
+        "score",
+        "raisedAt",
+        "status",
+        "deliveredAt"
+      ],
+      "additionalProperties": false
+    },
+    "amie_links": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "amie_link"
+        },
+        "subject": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "intelligence",
+                "cluster"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "opportunity",
+                "risk",
+                "recommendation",
+                "decision",
+                "project",
+                "outcome",
+                "not_relevant"
+              ]
+            },
+            "id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "usefulness": {
+          "type": "string",
+          "enum": [
+            "useful",
+            "not_useful",
+            "unknown"
+          ]
+        },
+        "linkedBy": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "subject",
+        "target",
+        "note",
+        "usefulness",
+        "linkedBy"
+      ],
+      "additionalProperties": false
     }
   }
 }

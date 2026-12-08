@@ -1,0 +1,334 @@
+{
+  "_note": "IntAillium research profile seed (Antz, 8 Dec 2026). Applied once when the tenant has no AMIE profile; after that admins edit it in Business Dev.",
+  "profileId": "rp_default",
+  "name": "IntAillium market research",
+  "enabled": true,
+  "competitors": [
+    {
+      "competitorId": "cmp_microsoft_copilot",
+      "name": "Microsoft Copilot",
+      "aliases": [
+        "Microsoft 365 Copilot",
+        "Copilot Studio"
+      ],
+      "website": "https://www.microsoft.com/microsoft-365/copilot",
+      "enabled": true
+    },
+    {
+      "competitorId": "cmp_google_workspace",
+      "name": "Google Workspace",
+      "aliases": [
+        "Gemini for Workspace",
+        "Google Gemini Enterprise"
+      ],
+      "website": "https://workspace.google.com",
+      "enabled": true
+    },
+    {
+      "competitorId": "cmp_notion",
+      "name": "Notion",
+      "aliases": [
+        "Notion AI",
+        "Notion Agents"
+      ],
+      "website": "https://www.notion.com",
+      "enabled": true
+    },
+    {
+      "competitorId": "cmp_clickup",
+      "name": "ClickUp",
+      "aliases": [
+        "ClickUp Brain"
+      ],
+      "website": "https://clickup.com",
+      "enabled": true
+    },
+    {
+      "competitorId": "cmp_zoho",
+      "name": "Zoho",
+      "aliases": [
+        "Zoho One",
+        "Zia"
+      ],
+      "website": "https://www.zoho.com",
+      "enabled": true
+    },
+    {
+      "competitorId": "cmp_salesforce",
+      "name": "Salesforce",
+      "aliases": [
+        "Agentforce",
+        "Slack AI"
+      ],
+      "website": "https://www.salesforce.com",
+      "enabled": true
+    }
+  ],
+  "topics": [
+    {
+      "topicId": "t_comp_copilot",
+      "area": "competitor",
+      "query": "Microsoft Copilot agents business",
+      "keywords": [
+        "copilot",
+        "agents",
+        "pricing"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_comp_workspace",
+      "area": "competitor",
+      "query": "Google Workspace Gemini agents",
+      "keywords": [
+        "workspace",
+        "gemini",
+        "agents"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_comp_notion",
+      "area": "competitor",
+      "query": "Notion AI agents",
+      "keywords": [
+        "notion",
+        "agents"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_comp_clickup",
+      "area": "competitor",
+      "query": "ClickUp AI",
+      "keywords": [
+        "clickup",
+        "brain"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_comp_zoho",
+      "area": "competitor",
+      "query": "Zoho AI agents",
+      "keywords": [
+        "zoho",
+        "zia"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_comp_salesforce",
+      "area": "competitor",
+      "query": "Salesforce Agentforce",
+      "keywords": [
+        "agentforce",
+        "salesforce"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_comp_emerging",
+      "area": "competitor",
+      "query": "AI-native business operating system",
+      "keywords": [
+        "ai-native",
+        "operating system",
+        "business os",
+        "ai employees"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_tech_agents",
+      "area": "technology",
+      "query": "autonomous AI agents",
+      "keywords": [
+        "agents",
+        "autonomous",
+        "agentic"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_tech_orchestration",
+      "area": "technology",
+      "query": "multi-agent orchestration framework",
+      "keywords": [
+        "orchestration",
+        "multi-agent",
+        "workflow"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_tech_memory",
+      "area": "technology",
+      "query": "AI agent memory",
+      "keywords": [
+        "memory",
+        "long-term memory",
+        "retrieval"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_tech_inference",
+      "area": "technology",
+      "query": "LLM inference cost pricing",
+      "keywords": [
+        "inference",
+        "pricing",
+        "tokens",
+        "price cut"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_tech_local",
+      "area": "technology",
+      "query": "small language model local inference",
+      "keywords": [
+        "local",
+        "on-device",
+        "small model",
+        "quantized"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_oss_agents",
+      "area": "open_source",
+      "query": "open source AI agent framework",
+      "keywords": [
+        "open source",
+        "framework",
+        "agents",
+        "mit",
+        "apache"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_oss_automation",
+      "area": "open_source",
+      "query": "open source business automation",
+      "keywords": [
+        "open source",
+        "automation",
+        "self-hosted",
+        "workflow"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_market_sme",
+      "area": "market",
+      "query": "small business automation software",
+      "keywords": [
+        "small business",
+        "smb",
+        "sme",
+        "automation"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_market_frustration",
+      "area": "market",
+      "query": "business software frustration",
+      "keywords": [
+        "frustrating",
+        "switching from",
+        "alternative to",
+        "too expensive"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_marketing_ai",
+      "area": "marketing",
+      "query": "AI marketing for small businesses",
+      "keywords": [
+        "marketing",
+        "content",
+        "small business"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_risk_regulation",
+      "area": "risk",
+      "query": "AI regulation UK",
+      "keywords": [
+        "regulation",
+        "ai act",
+        "ico",
+        "guidance"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_risk_security",
+      "area": "risk",
+      "query": "prompt injection AI agent security",
+      "keywords": [
+        "prompt injection",
+        "security",
+        "vulnerability"
+      ],
+      "enabled": true
+    },
+    {
+      "topicId": "t_risk_api",
+      "area": "risk",
+      "query": "LLM API deprecation rate limits",
+      "keywords": [
+        "deprecation",
+        "rate limit",
+        "api change",
+        "shutdown"
+      ],
+      "enabled": true
+    }
+  ],
+  "dependencies": [
+    "Node.js",
+    "PostgreSQL",
+    "Prisma",
+    "NestJS",
+    "React",
+    "Vite",
+    "n8n",
+    "Ollama",
+    "Docker",
+    "nginx",
+    "Chromium",
+    "Playwright",
+    "LiveKit",
+    "OpenSSL",
+    "Express"
+  ],
+  "excludeTerms": [
+    "casino",
+    "betting",
+    "nft",
+    "memecoin",
+    "onlyfans"
+  ],
+  "windowDays": 7,
+  "schedule": {
+    "dailyHourLocal": 5,
+    "weeklyDay": "sunday"
+  },
+  "alerts": {
+    "enabled": true,
+    "maxPerDay": 3,
+    "minScore": 0.55
+  },
+  "budget": {
+    "dailyMinor": 50,
+    "monthlyMinor": 500
+  },
+  "retentionDays": 400
+}

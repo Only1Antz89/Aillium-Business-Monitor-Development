@@ -9,7 +9,10 @@ steps:
     args: ['-c', 'npm ci && npm run typecheck && npm test && npm run acceptance']
     env: ['ABMD_LOG_LEVEL=silent']
   - name: gcr.io/cloud-builders/docker
-    args: ['build', '-t', '${_REPO}:${_TAG}', '.']
-images: ['${_REPO}:${_TAG}']
+    args: ['build', '--target', 'services', '-t', '${_REPO}:${_TAG}', '.']
+  # Market intelligence job image (Python 3.12 + pinned Last30Days + the same app build).
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '--target', 'amie', '-t', '${_REPO}-amie:${_TAG}', '.']
+images: ['${_REPO}:${_TAG}', '${_REPO}-amie:${_TAG}']
 options:
   logging: CLOUD_LOGGING_ONLY

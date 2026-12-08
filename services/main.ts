@@ -6,6 +6,7 @@
  *   node dist/services/main.js mcp           Read-only MCP server (abmd.mcp)
  *   node dist/services/main.js orchestrator  Scheduler targets, pipelines, outbox
  *   node dist/services/main.js all           Local development only
+ *   node dist/services/main.js amie-job      Market intelligence Cloud Run job (runs once, exits)
  *
  * Environment: ABMD_ENV (local|test|gcp-dev|gcp-staging|production), PORT.
  */
@@ -13,6 +14,7 @@ import type { ServiceRole } from './api/app.js';
 import { appFor, createRuntime, internalCallerFor, prepareTenants } from './runtime.js';
 import { isCloud, loadConfig } from './shared/config.js';
 import { createLogger } from './shared/logger.js';
+import { runAmieJob } from './amie/job.js';
 
 const ROLES: Record<string, ServiceRole[]> = {
   api: ['api'],
@@ -24,6 +26,12 @@ const ROLES: Record<string, ServiceRole[]> = {
 
 async function main() {
   const roleArg = process.argv[2] ?? process.env.ABMD_ROLE ?? 'all';
+  if (roleArg === 'amie-job') {
+    const { config } = loadConfig(process.env.ABMD_ENV ?? 'local');
+    const rt = createRuntime(config);
+    const result = await runAmieJob(rt.p);
+    process.exit(result.failed > 0 && result.ok === 0 ? 1 : 0);
+  }
   const roles = ROLES[roleArg];
   if (!roles) throw new Error(`Unknown role ${roleArg}`);
   const { config, missingVariables } = loadConfig(process.env.ABMD_ENV ?? 'local');

@@ -21,6 +21,7 @@ import {
   TenantId,
   UtcTimestamp,
 } from './common.js';
+import { AmieAlert, AmieProvider, AmieRun, IntelligenceCluster, IntelligenceLink, IntelligenceRecord, ResearchProfile, WeeklyTrends } from './amie.js';
 
 // ── Business Intelligence Profile (section 8) ──────────────────────────────
 
@@ -736,6 +737,14 @@ export const ENTITY_SCHEMAS = {
   model_usage_ledger: ModelUsageLedgerEntry,
   report_publication_state: ReportPublicationState,
   audit_events: AuditEvent,
+  amie_research_profiles: ResearchProfile,
+  amie_providers: AmieProvider,
+  amie_intelligence: IntelligenceRecord,
+  amie_clusters: IntelligenceCluster,
+  amie_runs: AmieRun,
+  amie_weekly_trends: WeeklyTrends,
+  amie_alerts: AmieAlert,
+  amie_links: IntelligenceLink,
 } as const;
 export type EntityTable = keyof typeof ENTITY_SCHEMAS;
 export const ENTITY_TABLES = Object.keys(ENTITY_SCHEMAS) as EntityTable[];

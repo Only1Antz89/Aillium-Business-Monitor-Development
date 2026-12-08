@@ -10,7 +10,7 @@ import { EnvironmentConfig, EnvironmentName, type ModelProfile } from '../../con
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** config/ sits at the repository root; compiled code runs from dist/. */
-function configDir(env: NodeJS.ProcessEnv) {
+export function configDir(env: NodeJS.ProcessEnv) {
   const candidates = [env.ABMD_CONFIG_DIR, join(ROOT, 'config'), join(ROOT, '..', 'config')].filter((x): x is string => Boolean(x));
   return candidates.find((c) => existsSync(join(c, 'environments'))) ?? candidates[0]!;
 }

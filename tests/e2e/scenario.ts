@@ -249,7 +249,7 @@ export async function runAcceptance(h: Harness): Promise<StepResult[]> {
       const m1 = await mcp(h, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'acceptance', version: '1' } });
       check(m1.body.result.protocolVersion === '2025-06-18', 'MCP initialize');
       const list = await mcp(h, 'tools/list');
-      check(list.body.result.tools.length === 16, `MCP tools ${list.body.result.tools.length}`);
+      check(list.body.result.tools.length === 21, `MCP tools ${list.body.result.tools.length}`);
       const rep = await mcp(h, 'tools/call', { name: 'get_latest_monthly_report', arguments: {} });
       check(rep.body.result.isError === false && rep.body.result.structuredContent.report.reportId === ctx.reportId, 'MCP latest report');
       const out = await mcp(h, 'tools/call', { name: 'get_recommendation_outcomes', arguments: {} });

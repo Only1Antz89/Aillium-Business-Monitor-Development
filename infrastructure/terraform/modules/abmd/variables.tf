@@ -128,3 +128,21 @@ variable "scheduler_paused" {
   type        = bool
   default     = true
 }
+
+variable "amie_image" {
+  description = "Image for the market intelligence job (Dockerfile target amie). Empty = no AMIE job."
+  type        = string
+  default     = ""
+}
+
+variable "amie_cron" {
+  description = "When the daily market intelligence job starts (Europe/London)."
+  type        = string
+  default     = "15 5 * * *"
+}
+
+variable "amie_timeout_seconds" {
+  description = "Longest one AMIE run may take."
+  type        = number
+  default     = 2700
+}

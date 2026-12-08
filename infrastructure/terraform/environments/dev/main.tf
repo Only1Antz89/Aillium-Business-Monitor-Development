@@ -39,6 +39,7 @@ module "abmd" {
   alert_email          = var.alert_email
   max_instances        = 1
   scheduler_paused     = var.scheduler_paused
+  amie_image           = var.amie_image
 }
 
 variable "deploy_confirmation" { type = string }
@@ -57,6 +58,10 @@ variable "billing_account_id" {
 variable "monthly_budget_gbp" {
   type    = number
   default = 25
+}
+variable "amie_image" {
+  type    = string
+  default = ""
 }
 variable "scheduler_paused" {
   type    = bool
