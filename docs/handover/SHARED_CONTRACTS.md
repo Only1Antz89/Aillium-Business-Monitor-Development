@@ -1,0 +1,60 @@
+# Shared contracts
+
+Source of truth: `contracts/src/` (zod). Generated, checked in CI
+(`npm run contracts:check`):
+
+| File | What |
+|---|---|
+| `contracts/generated/entities.schema.json` | All 28+ stored entities (record envelope + fields) |
+| `contracts/generated/api-inputs.schema.json` | REST and ingestion request bodies (strict) |
+| `contracts/generated/openapi.v1.json` | OpenAPI 3.1 for `/v1` (43 operations) |
+| `contracts/generated/events.schema.json` | CloudEvents: observations ingested, intelligence requested, material change, pipeline status, report ready (strict) |
+| `contracts/generated/intelligence.schema.json` | `WorkerJob`, `JOB_OUTPUTS` per job type, `WorkerResult` |
+| `contracts/generated/config.schema.json` | Environment config incl. model profiles and budgets |
+| `contracts/generated/mcp-tools.json` | 16 read-only MCP tools with input/output schemas |
+| `infrastructure/terraform/modules/abmd/schemas/tables.json` | BigQuery table schemas |
+
+Versioning: `SCHEMA_VERSION = 1.0.0`, `API_VERSION = v1`. Additive changes
+bump the minor version; breaking changes need a new API version and a
+migration note here.
+
+## Invariants both sides rely on
+
+- Records are append-only revisions; `dataOrigin` is `live`, `fixture` or `mock`.
+- `valueStatus`/data-quality `missing` never carries a value; zero is a
+  reported value with state `zero`.
+- Ratios carry numerator and denominator; money is GBP minor units (pence).
+- Period keys: `D:YYYY-MM-DD`, `W:YYYY-Www` (ISO), `M:YYYY-MM`, in
+  Europe/London; timestamps UTC.
+- Department submissions separate `verified_fact` (with evidence) from
+  `agent_commentary` / `human_commentary`.
+- Report claims require at least one `EvidenceRef`; publication requires
+  structural and analytical `ready` for the same report version and hash.
+- Worker outputs are drafts without envelope fields; the platform adds them.
+
+## AilliumOS ⇄ ABMD contract (Core)
+
+- Core → ingestion: `POST /v1/ingest/departments`, `GET /v1/ingest/state`,
+  `POST /v1/ingest/observations` (aggregate batches per closed period,
+  idempotency key `core-<kpi>-<period>-v<definitionVersion>`),
+  `POST /v1/ingest/department-summaries` (idempotency key
+  `core-summary-<department>-<month>`).
+- Core rule ids implemented: `core.crm.qualified_organisations.v1`,
+  `core.agents.workflow_success.v1`; reported as missing with reasons:
+  `core.sales.demo_to_pilot.v1`, `core.product.first_week_activation.v1`,
+  `core.product.week_four_usage.v1`, `core.finance.active_paid_recurring.v1`,
+  `core.finance.paid_commitments.v1`. A KPI with an unknown rule is sent as
+  missing.
+- Portal → Core → API: `/business-dev/v1/*` with a fixed allowlist; Core
+  `GET /business-dev/access`, `POST /business-dev/submissions`.
+- ABMD → Core: Pub/Sub push of `abmd.report.ready.v1` to
+  `POST /business-monitor/events`.
+
+## Change requests
+
+Add a row; the contract owner (Claude) applies it, regenerates schemas and
+updates tests.
+
+| Date | From | Change | Reason | Status |
+|---|---|---|---|---|
+| | | | | |
