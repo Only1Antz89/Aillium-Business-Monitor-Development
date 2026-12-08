@@ -65,11 +65,11 @@ variable "scheduler_paused" {
 
 output "abmd" {
   value = {
-    service_urls               = module.abmd.service_urls
-    service_audiences          = module.abmd.service_audiences
+    service_urls                = module.abmd.service_urls
+    service_audiences           = module.abmd.service_audiences
     core_caller_service_account = module.abmd.core_caller_service_account
-    workload_identity_provider = module.abmd.workload_identity_provider
-    push_service_account       = module.abmd.push_service_account
-    artifact_repository        = module.abmd.artifact_repository
+    workload_identity_provider  = module.abmd.workload_identity_provider
+    push_service_account        = module.abmd.push_service_account
+    artifact_repository         = module.abmd.artifact_repository
   }
 }
