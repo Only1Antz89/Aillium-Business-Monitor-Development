@@ -21,6 +21,7 @@ import type { IntelligenceWorker, JobOutput, WorkerContext } from '../interfaces
 import type { FrozenEvidencePackPayload } from './evidence-pack-worker.js';
 import { buildStrategicSystemPrompt, buildStrategicUserPrompt, parseStrategicLlmOutput } from './prompt.js';
 import { HttpVertexAnthropicClient, VertexCallError, type VertexAnthropicClient } from './vertex-anthropic.js';
+import { HttpVertexGeminiClient, type VertexGeminiClient } from './vertex-gemini.js';
 
 export const STRATEGIC_REASONING_IMPL: ImplementationRef = {
   kind: 'production',
@@ -35,6 +36,7 @@ type StrategicRecommendationDraft = Omit<
 
 export interface StrategicReasoningDeps {
   anthropicClient?: VertexAnthropicClient;
+  geminiClient?: VertexGeminiClient;
   gcpProjectId?: string;
 }
 
@@ -435,7 +437,7 @@ export function createStrategicReasoningWorker(
       let content: ReportContent;
       let recommendations: StrategicRecommendationDraft[];
 
-      if (profile.provider === 'vertex-anthropic') {
+      if (profile.provider === 'vertex-anthropic' || profile.provider === 'vertex-gemini') {
         const projectId = deps.gcpProjectId ?? process.env.ABMD_GCP_PROJECT_ID ?? '';
         if (!projectId) {
           await ctx.budget.release(idempotencyKey);
@@ -443,13 +445,12 @@ export function createStrategicReasoningWorker(
             status: 'failed',
             error: {
               code: 'gcp_project_unconfigured',
-              message: 'ABMD_GCP_PROJECT_ID is required for Vertex AI Anthropic calls',
+              message: `ABMD_GCP_PROJECT_ID is required for ${profile.provider} calls`,
               retryable: false,
             },
           };
         }
 
-        const client = deps.anthropicClient ?? new HttpVertexAnthropicClient();
         const system = buildStrategicSystemPrompt();
         const userPrompt = buildStrategicUserPrompt({
           packId: packRecord.id,
@@ -459,22 +460,62 @@ export function createStrategicReasoningWorker(
           correctionRequirements,
         });
 
+        let rawResponseText: string;
         try {
-          const resp = await client.generate({
-            profile,
-            projectId,
-            system,
-            userPrompt,
-            signal: ctx.signal,
-          });
-          const actualCost = ctx.budget.estimate(profile.profileId, resp.inputTokens, resp.outputTokens);
-          await ctx.budget.commit(idempotencyKey, {
-            actualCostMinor: actualCost,
-            inputTokens: resp.inputTokens,
-            outputTokens: resp.outputTokens,
-          });
+          const resp = profile.provider === 'vertex-anthropic'
+            ? await (deps.anthropicClient ?? new HttpVertexAnthropicClient()).generate({
+                profile,
+                projectId,
+                system,
+                userPrompt,
+                signal: ctx.signal,
+              })
+            : await (deps.geminiClient ?? new HttpVertexGeminiClient()).generate({
+                profile,
+                projectId,
+                system,
+                userPrompt,
+                responseMimeType: 'application/json',
+                signal: ctx.signal,
+              });
 
-          const parsed = parseStrategicLlmOutput(resp.text);
+          rawResponseText = resp.text;
+          if (!resp.usageReported || resp.inputTokens === null || resp.outputTokens === null) {
+            ctx.log.warn('Model response omitted usage metadata; committing reserved estimate', {
+              profileId: profile.profileId,
+              idempotencyKey,
+            });
+            await ctx.budget.commit(idempotencyKey, { actualCostMinor: estimatedCost });
+          } else {
+            const actualCost = ctx.budget.estimate(profile.profileId, resp.inputTokens, resp.outputTokens);
+            await ctx.budget.commit(idempotencyKey, {
+              actualCostMinor: actualCost,
+              inputTokens: resp.inputTokens,
+              outputTokens: resp.outputTokens,
+            });
+          }
+        } catch (err) {
+          if (err instanceof VertexCallError && err.certainlyDidNotRun) {
+            await ctx.budget.release(idempotencyKey);
+            return {
+              status: 'failed',
+              error: { code: err.code, message: err.message, retryable: false },
+            };
+          }
+          await ctx.budget.markAmbiguous(idempotencyKey);
+          return {
+            status: 'failed',
+            error: {
+              code: err instanceof VertexCallError ? err.code : 'vertex_call_ambiguous',
+              message: err instanceof Error ? err.message : 'Vertex AI call failed ambiguously',
+              retryable: false,
+            },
+          };
+        }
+
+        // Parse after budget commit so invalid output never attempts markAmbiguous on a committed reservation.
+        try {
+          const parsed = parseStrategicLlmOutput(rawResponseText);
           const builtRecs: StrategicRecommendationDraft[] = parsed.recommendations.slice(0, 50).map((r, idx) => {
             const recId = deterministicId('rec', reportId, reportVersion, idx + 1);
             return {
@@ -506,19 +547,11 @@ export function createStrategicReasoningWorker(
           };
           recommendations = builtRecs;
         } catch (err) {
-          if (err instanceof VertexCallError && err.certainlyDidNotRun) {
-            await ctx.budget.release(idempotencyKey);
-            return {
-              status: 'failed',
-              error: { code: err.code, message: err.message, retryable: false },
-            };
-          }
-          await ctx.budget.markAmbiguous(idempotencyKey);
           return {
             status: 'failed',
             error: {
-              code: err instanceof VertexCallError ? err.code : 'vertex_call_ambiguous',
-              message: err instanceof Error ? err.message : 'Vertex AI call failed ambiguously',
+              code: 'invalid_model_output',
+              message: err instanceof Error ? err.message : 'Model returned invalid report JSON',
               retryable: false,
             },
           };
@@ -535,11 +568,8 @@ export function createStrategicReasoningWorker(
         });
         content = synth.content;
         recommendations = synth.recommendations;
-        await ctx.budget.commit(idempotencyKey, {
-          actualCostMinor: ctx.budget.estimate(profile.profileId, 150_000, 15_000),
-          inputTokens: 150_000,
-          outputTokens: 15_000,
-        });
+        // Commit actual usage (zero tokens invoked on deterministic mock path).
+        await ctx.budget.commit(idempotencyKey, { actualCostMinor: estimatedCost });
       }
 
       const report: Omit<

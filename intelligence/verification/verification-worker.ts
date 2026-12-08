@@ -316,23 +316,31 @@ export function createReportVerificationWorker(
           const est = ctx.budget.estimate(profileCfg.profileId, 80_000, 4_000);
           const resv = await ctx.budget.reserve(profileCfg.profileId, key, est);
           if (resv.outcome === 'reserved' || resv.status === 'released') {
+            let llmRes: Awaited<ReturnType<VerificationLlmClient['verify']>> | null = null;
             let certainlyDidNotRun = true;
             try {
               certainlyDidNotRun = false;
-              const llmRes = await deps.llmClient.verify({
+              llmRes = await deps.llmClient.verify({
                 profile: profileCfg,
                 report,
                 pack: packPayload,
                 signal: ctx.signal,
               });
-              unsupportedClaims.push(...llmRes.unsupportedClaims);
-              contradictions.push(...llmRes.contradictions);
-              correctionRequirements.push(...llmRes.correctionRequirements);
-              await ctx.budget.commit(key, {
-                actualCostMinor: ctx.budget.estimate(profileCfg.profileId, llmRes.inputTokens, llmRes.outputTokens),
-                inputTokens: llmRes.inputTokens,
-                outputTokens: llmRes.outputTokens,
-              });
+              const hasUsage =
+                typeof llmRes.inputTokens === 'number' &&
+                Number.isFinite(llmRes.inputTokens) &&
+                typeof llmRes.outputTokens === 'number' &&
+                Number.isFinite(llmRes.outputTokens);
+              await ctx.budget.commit(
+                key,
+                hasUsage
+                  ? {
+                      actualCostMinor: ctx.budget.estimate(profileCfg.profileId, llmRes.inputTokens, llmRes.outputTokens),
+                      inputTokens: llmRes.inputTokens,
+                      outputTokens: llmRes.outputTokens,
+                    }
+                  : { actualCostMinor: est },
+              );
             } catch {
               if (certainlyDidNotRun) await ctx.budget.release(key);
               else await ctx.budget.markAmbiguous(key);
@@ -360,6 +368,11 @@ export function createReportVerificationWorker(
                   },
                 },
               };
+            }
+            if (llmRes) {
+              unsupportedClaims.push(...llmRes.unsupportedClaims);
+              contradictions.push(...llmRes.contradictions);
+              correctionRequirements.push(...llmRes.correctionRequirements);
             }
           }
         }

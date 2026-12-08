@@ -9,10 +9,13 @@ import type { EntityTable } from '../../contracts/src/entities.js';
 import type { JobType, WorkerJob } from '../../contracts/src/intelligence.js';
 import { sha256 } from '../../services/shared/hash.js';
 import {
+  assertSafeFetchUrl,
   canonicalizeUrl,
   createExternalCollectionWorker,
+  createSafeHttpFetcher,
   evidenceNormalizationWorker,
   isAllowedByRobots,
+  isPrivateOrForbiddenIp,
   isRestrictedOrLoginUrl,
   sanitizeUntrustedText,
   type HttpFetcher,
@@ -367,5 +370,75 @@ describe('evidence_normalization worker', () => {
     const { ctx } = makeContext({ jobType: 'evidence_normalization', records: {} });
     const res = await evidenceNormalizationWorker.run(ctx);
     expect(res).toEqual({ status: 'succeeded', output: { evidence: [] } });
+  });
+});
+
+describe('SSRF, private host and manual redirect guards (G0)', () => {
+  it('refuses private/loopback/link-local IPs and metadata.google.internal', async () => {
+    expect(isPrivateOrForbiddenIp('127.0.0.1')).toBe(true);
+    expect(isPrivateOrForbiddenIp('10.20.30.40')).toBe(true);
+    expect(isPrivateOrForbiddenIp('172.16.0.1')).toBe(true);
+    expect(isPrivateOrForbiddenIp('192.168.1.1')).toBe(true);
+    expect(isPrivateOrForbiddenIp('169.254.169.254')).toBe(true);
+    expect(isPrivateOrForbiddenIp('::1')).toBe(true);
+    expect(isPrivateOrForbiddenIp('fc00::1')).toBe(true);
+    expect(isPrivateOrForbiddenIp('fe80::1')).toBe(true);
+    expect(isPrivateOrForbiddenIp('8.8.8.8')).toBe(false);
+
+    await expect(assertSafeFetchUrl('http://metadata.google.internal/computeMetadata/v1/')).rejects.toThrow(/forbidden host/i);
+    await expect(
+      assertSafeFetchUrl('https://evil.example/feed', {
+        resolveHost: async () => ['10.0.0.5'],
+      }),
+    ).rejects.toThrow(/private or link-local IP/i);
+  });
+
+  it('refuses a redirect to 169.254.169.254 and a redirect to an unapproved host', async () => {
+    const fetcherMetadata = createSafeHttpFetcher({
+      resolveHost: async () => ['93.184.216.34'],
+      fetchImpl: (async (_url: string, init?: RequestInit) => {
+        expect(init?.redirect).toBe('manual');
+        return new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/latest/meta-data/' } });
+      }) as typeof fetch,
+    });
+    await expect(
+      fetcherMetadata('https://approved.example/page', { allowedHosts: ['approved.example'] }),
+    ).rejects.toThrow(/private or forbidden host/i);
+
+    const fetcherUnapproved = createSafeHttpFetcher({
+      resolveHost: async () => ['93.184.216.34'],
+      fetchImpl: (async () =>
+        new Response(null, { status: 302, headers: { location: 'https://unapproved.example/leak' } })) as typeof fetch,
+    });
+    await expect(
+      fetcherUnapproved('https://approved.example/page', { allowedHosts: ['approved.example'] }),
+    ).rejects.toThrow(/unapproved host/i);
+  });
+
+  it('refuses more than 5 redirect hops and allows safe approved-host redirects', async () => {
+    let calls = 0;
+    const fetcherTooMany = createSafeHttpFetcher({
+      resolveHost: async () => ['93.184.216.34'],
+      fetchImpl: (async () => {
+        calls += 1;
+        return new Response(null, { status: 302, headers: { location: `https://approved.example/hop/${calls}` } });
+      }) as typeof fetch,
+    });
+    await expect(
+      fetcherTooMany('https://approved.example/start', { allowedHosts: ['approved.example'] }),
+    ).rejects.toThrow(/maximum redirect hops/i);
+
+    let hop = 0;
+    const fetcherOk = createSafeHttpFetcher({
+      resolveHost: async () => ['93.184.216.34'],
+      fetchImpl: (async () => {
+        hop += 1;
+        if (hop === 1) return new Response(null, { status: 301, headers: { location: '/final' } });
+        return new Response('ok', { status: 200 });
+      }) as typeof fetch,
+    });
+    const res = await fetcherOk('https://approved.example/start', { allowedHosts: ['approved.example'] });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('ok');
   });
 });
