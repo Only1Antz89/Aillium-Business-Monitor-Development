@@ -5,3 +5,4 @@
  */
 export * from './classifier.js';
 export * from './performance-worker.js';
+export * from './profile-suggestions.js';

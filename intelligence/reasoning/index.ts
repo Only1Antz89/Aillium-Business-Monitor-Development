@@ -5,5 +5,7 @@
  */
 export * from './evidence-pack-worker.js';
 export * from './vertex-anthropic.js';
+export * from './vertex-gemini.js';
 export * from './prompt.js';
 export * from './strategic-worker.js';
+export * from './news-curation-worker.js';
