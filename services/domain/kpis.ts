@@ -207,6 +207,8 @@ export interface SeriesPoint {
   revision: number | null;
   definitionVersion: number | null;
   cohort: { matured: boolean; maturesAt: string } | null;
+  /** Where the figure came from; anything but `live` is labelled as test data. Null when missing. */
+  dataOrigin: string | null;
 }
 
 /**
@@ -242,6 +244,7 @@ export async function kpiSeries(p: Platform, tenantId: string, kpiId: string, op
       revision: o?.revision ?? null,
       definitionVersion: o?.definitionVersion ?? null,
       cohort: o?.cohort ? { matured: o.cohort.matured, maturesAt: o.cohort.maturesAt } : null,
+      dataOrigin: o?.dataOrigin ?? null,
     });
     cursor = new Date(periodBounds(key).endUtc);
   }

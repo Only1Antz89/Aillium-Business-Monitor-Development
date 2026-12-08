@@ -134,9 +134,10 @@ export async function performance(p: Platform, tenantId: string, granularity: 'd
       latest,
       change: latest && idx > 0 ? percentChange(def, pts[idx - 1], latest) : null,
       immatureCohorts: pts.filter((x) => x.cohort && !x.cohort.matured).map((x) => x.periodKey),
+      isTestData: pts.some((x) => x.dataOrigin !== null && x.dataOrigin !== 'live'),
     });
   }
-  return { granularity, fromKey, toKey, departmentId, kpis: out };
+  return { granularity, fromKey, toKey, departmentId, kpis: out, isTestData: out.some((k) => 'isTestData' in k && k.isTestData) };
 }
 
 export async function overview(p: Platform, tenantId: string) {
