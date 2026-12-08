@@ -182,15 +182,15 @@
       "effortSupport": "unverified",
       "maxInputTokens": 300000,
       "maxOutputTokens": 64000,
-      "perExecutionBudgetMinor": 0,
-      "monthlyBudgetMinor": 0,
+      "perExecutionBudgetMinor": 350,
+      "monthlyBudgetMinor": 700,
       "retry": {
         "maxAttempts": 1,
         "backoffSeconds": 120
       },
       "enabled": false,
       "paid": true,
-      "budgetApprovedBy": null,
+      "budgetApprovedBy": "Antz in thread, 8 Dec 2026 23:27 UK: Gemini Carbon high for month-end, hard \u00a310 a month across Carbon profiles",
       "allowMaxEffort": false,
       "fallback": {
         "policy": "none",
@@ -242,17 +242,17 @@
       "requiredLocation": "eu",
       "reasoningEffort": "high",
       "effortSupport": "unverified",
-      "maxInputTokens": 400000,
+      "maxInputTokens": 200000,
       "maxOutputTokens": 16000,
-      "perExecutionBudgetMinor": 0,
-      "monthlyBudgetMinor": 0,
+      "perExecutionBudgetMinor": 150,
+      "monthlyBudgetMinor": 300,
       "retry": {
         "maxAttempts": 1,
         "backoffSeconds": 60
       },
       "enabled": false,
       "paid": true,
-      "budgetApprovedBy": null,
+      "budgetApprovedBy": "Antz in thread, 8 Dec 2026 23:27 UK: Gemini Carbon high for month-end, hard \u00a310 a month across Carbon profiles",
       "allowMaxEffort": false,
       "fallback": {
         "policy": "none",

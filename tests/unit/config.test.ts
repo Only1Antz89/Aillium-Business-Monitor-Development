@@ -29,8 +29,8 @@ describe('environment configuration', () => {
         if (m.paid) {
           // Paid profiles stay off until a real EU call verifies the model and effort.
           expect(m.enabled).toBe(false);
-          // The only approved budget is Antz's 8 Dec approval for Hydrogen on gcp-dev.
-          if (name === 'gcp-dev' && m.profileId === 'gemini-daily') expect(m.budgetApprovedBy).toMatch(/^Antz/);
+          // The only approved budgets are Antz's 8 Dec approvals on gcp-dev (Hydrogen £10, Carbon £10).
+          if (name === 'gcp-dev' && ['gemini-daily', 'gemini-monthly', 'gemini-verification'].includes(m.profileId)) expect(m.budgetApprovedBy).toMatch(/^Antz/);
           else expect(m.budgetApprovedBy).toBeNull();
         }
         expect(m.allowMaxEffort).toBe(false);
