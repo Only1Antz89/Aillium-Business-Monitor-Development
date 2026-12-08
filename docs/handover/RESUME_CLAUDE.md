@@ -7,7 +7,7 @@ changes beyond answering questions.
 
 | Repo | Branch | Commit | Base |
 |---|---|---|---|
-| Only1Antz89/Aillium-Business-Monitor-Development | `claude/project-thread-cf1q9g` | code `cd401e9`, then docs | empty repo |
+| Only1Antz89/Aillium-Business-Monitor-Development | `claude/project-thread-cf1q9g` | `043991a` (CI green), plus this docs update | empty repo |
 | intaillium/aillium-core | `claude/project-thread-cf1q9g` | `af0b3c4` | `419a3e2` = `release/live-vps-20261206` |
 | intaillium/aillium-portal | `claude/project-thread-cf1q9g` | `52f4dca` | `32524c3` = `release/live-vps-20261206` |
 

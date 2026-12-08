@@ -16,8 +16,9 @@ accuracy**: every intelligence worker in these runs is a labelled mock.
 | `npm run build` | pass |
 | `npm test` (vitest) | **105 passed, 0 failed** in 9 files |
 | `npm run acceptance` | **21 of 21 steps pass** |
-| `terraform fmt` / `terraform validate` | **not run locally** (downloading Terraform was not permitted in this environment). CI runs both on every push (`.github/workflows/ci.yml`); no CI result is recorded here yet. |
-| Docker image build | not run locally; CI builds it (not pushed) |
+| `terraform fmt` / `terraform validate` | not run locally (downloading Terraform was not permitted here). **Pass in GitHub Actions** (Terraform 1.17.3, no backend, no credentials, nothing applied), run 48071640376 on `043991a`. The first run failed `fmt` on the env roots' output block; fixed in `043991a`. |
+| Docker image build | **pass in GitHub Actions** (built, not pushed) |
+| GitHub Actions `ci` overall | **success** on `043991a` (test, terraform, image jobs) |
 
 Tests per file: contract 11, unit time 9, unit budget 8, unit config 7, unit
 domain 15, unit store 10, integration api-security 33, e2e failures 11, e2e

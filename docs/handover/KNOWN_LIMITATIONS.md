@@ -4,8 +4,8 @@
 
 1. **No cloud environment.** Nothing is provisioned. `gcp-dev` needs Antz's
    go-ahead, a billing account and a budget (`DEPLOYMENT.md` §0–3).
-2. **Terraform not validated locally.** `terraform fmt`/`validate` run only in
-   CI; the first CI result on this branch has not been checked yet.
+2. **Terraform validated only in CI.** `terraform fmt` and `validate` pass in
+   GitHub Actions; `plan` has never run (it needs a project and credentials).
 3. **No paid model budget.** Every paid profile is disabled with £0 budget.
    Claude Opus 5.5 availability, EU endpoint location, reasoning-effort support
    and prices on Vertex AI are unverified (`effortSupport: unverified`).

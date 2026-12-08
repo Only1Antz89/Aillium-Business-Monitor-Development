@@ -7,7 +7,7 @@ start; this document does not mean you have started.
 
 | Repo | Branch | Commit | What |
 |---|---|---|---|
-| github.com/Only1Antz89/Aillium-Business-Monitor-Development | `claude/project-thread-cf1q9g` | see `git log` (code at `cd401e9`, docs after) | The cloud service. **You work here.** |
+| github.com/Only1Antz89/Aillium-Business-Monitor-Development | `claude/project-thread-cf1q9g` | `043991a` or later (CI green) | The cloud service. **You work here.** |
 | intaillium/aillium-core | `claude/project-thread-cf1q9g` | `af0b3c4` (on live `419a3e2`) | Core side. Read only for you. |
 | intaillium/aillium-portal | `claude/project-thread-cf1q9g` | `52f4dca` (on live `32524c3`) | Business Dev app. Read only for you. |
 

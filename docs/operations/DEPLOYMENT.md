@@ -16,7 +16,7 @@ explicit go-ahead for that stage. The Terraform roots refuse to apply unless
 - [ ] Record the lawful basis / LIA and data-processing terms (see
       `SECURITY.md`).
 - [ ] Tools: Terraform ≥ 1.9 (CI pins 1.17.3), gcloud, Node 22, OpenSSL.
-- [ ] Note: `terraform validate` has only run in CI, not on a workstation;
+- [ ] Note: `terraform validate` passes in CI but `plan` has never run;
       run `terraform init && terraform validate` in the env root first.
 
 ## 1. Core signing key (on the Mac, written into the VPS env)
