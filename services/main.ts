@@ -32,8 +32,23 @@ async function main() {
   if (missingVariables.length) log.warn('Configuration variables not set (local only)', { missingVariables });
 
   const rt = createRuntime(config);
-  if (roles.includes('orchestrator') || config.store === 'memory') await prepareTenants(rt);
-  const app = appFor(rt, roles, internalCallerFor(config, roles));
+  // In-memory stores are seeded before listening (local and tests). In the
+  // cloud the orchestrator seeds BigQuery/Firestore after it starts listening:
+  // seeding takes ~20 s, longer than Cloud Run's start-up check allows.
+  // Internal calls wait for it; a seeding failure stops the instance.
+  let ready: Promise<void> | undefined;
+  if (config.store === 'memory') await prepareTenants(rt);
+  else if (roles.includes('orchestrator')) {
+    ready = prepareTenants(rt);
+    ready.then(
+      () => log.info('Tenants prepared'),
+      (error: unknown) => {
+        log.error('Tenant preparation failed', { error: error instanceof Error ? error.message : String(error) });
+        process.exit(1);
+      },
+    );
+  }
+  const app = appFor(rt, roles, internalCallerFor(config, roles), undefined, {}, ready);
   const port = Number(process.env.PORT ?? 8080);
   const server = app.listen(port, () => log.info('Listening', { port, roles, fixtureMode: config.fixtureMode }));
   const stop = () => server.close(() => process.exit(0));

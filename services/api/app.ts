@@ -37,6 +37,11 @@ export interface AppDeps {
   /** Requests per minute per caller. */
   readsPerMinute?: number;
   writesPerMinute?: number;
+  /**
+   * Resolves once start-up work (tenant seeding) is done. Internal calls wait
+   * for it; /healthz does not, so Cloud Run sees the port open straight away.
+   */
+  ready?: Promise<void>;
 }
 
 declare module 'express-serve-static-core' {
@@ -66,7 +71,9 @@ export function createApp(deps: AppDeps) {
   });
   app.use(express.json({ limit: roles.includes('ingestion') ? '5mb' : '512kb', strict: true }));
 
-  app.get('/healthz', (_req, res) => {
+  // Cloud Run's front end reserves paths ending in "z", so /healthz is only
+  // reachable by its own probes; /health is the same check from outside.
+  app.get(['/healthz', '/health'], (_req, res) => {
     res.json({ ok: true, service: 'abmd', version: API_VERSION, environment: p.config.name, roles });
   });
 
@@ -135,6 +142,7 @@ export function createApp(deps: AppDeps) {
     const internal = async (req: Request, run: () => Promise<unknown>, res: Response) => {
       if (!deps.internal) throw Errors.unavailable('Internal calls are not configured');
       const caller = await deps.internal.verify(req);
+      await deps.ready;
       const o = deps.orchestrator;
       if (!o) throw Errors.unavailable('Orchestrator is not configured');
       const result = await run();
