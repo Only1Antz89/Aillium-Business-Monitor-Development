@@ -56,7 +56,7 @@ export type ReportingPeriod = z.infer<typeof ReportingPeriod>;
 
 /** Reference to the evidence behind a claim or value. */
 export const EvidenceRef = z.object({
-  kind: z.enum(['kpi_observation', 'external_evidence', 'department_summary', 'source_record', 'report', 'recommendation_outcome', 'forecast_prediction', 'other']),
+  kind: z.enum(['kpi_observation', 'external_evidence', 'department_summary', 'source_record', 'report', 'recommendation_outcome', 'forecast_prediction', 'business_risk', 'business_opportunity', 'market_signal', 'competitor_event', 'brand_observation', 'business_learning_record', 'other']),
   id: Id,
   revision: z.number().int().min(1).optional(),
   note: z.string().max(500).optional(),

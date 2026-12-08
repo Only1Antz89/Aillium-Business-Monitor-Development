@@ -31,7 +31,7 @@
   ],
   "imports": {
     "gemini": {
-      "allowed": ["contracts/src/", "intelligence/interfaces/", "intelligence/adapters/", "intelligence/analysis/", "intelligence/forecasting/", "intelligence/learning/", "intelligence/reasoning/", "intelligence/verification/", "services/shared/hash.ts", "services/shared/time.ts"],
+      "allowed": ["contracts/src/", "intelligence/interfaces/", "intelligence/adapters/", "intelligence/analysis/", "intelligence/forecasting/", "intelligence/learning/", "intelligence/reasoning/", "intelligence/verification/", "intelligence/tests/", "services/shared/hash.ts", "services/shared/time.ts"],
       "note": "Gemini code reaches storage, budgets, models and secrets only through WorkerContext."
     },
     "claude": {

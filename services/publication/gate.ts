@@ -17,6 +17,26 @@ import { Errors, zodDetails } from '../shared/errors.js';
 import { deterministicId, hashOf, sha256 } from '../shared/hash.js';
 import { writeRevision } from '../shared/records.js';
 import { STATE } from '../shared/store/types.js';
+import type { EvidenceRef } from '../../contracts/src/common.js';
+import type { EntityTable } from '../../contracts/src/entities.js';
+
+/**
+ * Where a report claim's evidence must be found in the frozen pack manifest.
+ * `source_record` and `report` cannot back a claim; `other` only for the pack itself.
+ */
+export const EVIDENCE_TABLES: Partial<Record<EvidenceRef['kind'], EntityTable>> = {
+  kpi_observation: 'kpi_observations',
+  external_evidence: 'external_evidence',
+  department_summary: 'department_summaries',
+  recommendation_outcome: 'recommendation_outcomes',
+  forecast_prediction: 'forecast_predictions',
+  business_risk: 'business_risks',
+  business_opportunity: 'business_opportunities',
+  market_signal: 'market_signals',
+  competitor_event: 'competitor_events',
+  brand_observation: 'brand_observations',
+  business_learning_record: 'business_learning_records',
+};
 
 type Stored<X> = X & { tenantId: string };
 const CLAIM_SECTIONS = ['performance', 'whatIsWorking', 'whatIsNotWorking', 'competitorComparison', 'threats', 'opportunities', 'nextMonthOutlook', 'adaptations', 'newMarkets', 'strategicChanges', 'previousRecommendationReview'] as const;
@@ -47,7 +67,7 @@ export async function structuralCheck(p: Platform, tenantId: string, reportId: s
     if (!body) failures.push({ path: 'evidencePack.contentUri', message: 'Frozen evidence pack content is missing' });
     else if (sha256(body) !== pack.contentHash) failures.push({ path: 'evidencePack.contentHash', message: 'Frozen evidence pack content was altered' });
     const inPack = new Set(pack.manifest.map((m) => `${m.entity}:${m.id}`));
-    const tableOf: Record<string, string> = { kpi_observation: 'kpi_observations', external_evidence: 'external_evidence', department_summary: 'department_summaries', recommendation_outcome: 'recommendation_outcomes', forecast_prediction: 'forecast_predictions' };
+    const tableOf: Partial<Record<EvidenceRef['kind'], EntityTable>> = EVIDENCE_TABLES;
     for (const section of CLAIM_SECTIONS) {
       report.content[section].forEach((claim, i) => {
         for (const ev of claim.evidence) {
