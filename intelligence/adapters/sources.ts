@@ -96,6 +96,20 @@ function buildEvidence(
   };
 }
 
+function hostsFromUrls(...urls: Array<string | null | undefined>): string[] {
+  const out: string[] = [];
+  for (const raw of urls) {
+    if (!raw) continue;
+    try {
+      const host = new URL(raw).hostname.toLowerCase();
+      if (host && !out.includes(host)) out.push(host);
+    } catch {
+      // Ignore invalid URL
+    }
+  }
+  return out;
+}
+
 /** Google Search Console adapter (uses approved secret `abmd-gsc-oauth-client`). */
 async function collectGoogleSearchConsole(input: SourceAdapterContext): Promise<SourceCollectionOutcome> {
   const { ctx, source, fetcher, implementation, nowIso, retentionUntilIso } = input;
@@ -132,6 +146,7 @@ async function collectGoogleSearchConsole(input: SourceAdapterContext): Promise<
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ startDate, endDate, dimensions: ['query', 'date'], rowLimit: 100 }),
     signal: ctx.signal,
+    allowedHosts: hostsFromUrls(apiUrl),
   });
   if (!res.ok) {
     return { evidence: [], ok: false, error: `Search Console HTTP ${res.status}` };
@@ -182,7 +197,7 @@ async function collectOns(input: SourceAdapterContext): Promise<SourceCollection
   const { ctx, source, fetcher, implementation, nowIso, retentionUntilIso, remainingQuota } = input;
   const base = (source.endpoint ?? 'https://api.beta.ons.gov.uk/v1').replace(/\/+$/, '');
   const url = base.endsWith('/datasets') ? base : `${base}/datasets?limit=20`;
-  const res = await fetcher(url, { signal: ctx.signal });
+  const res = await fetcher(url, { signal: ctx.signal, allowedHosts: hostsFromUrls(url) });
   if (!res.ok) return { evidence: [], ok: false, error: `ONS API HTTP ${res.status}` };
   const raw = await res.text();
   const parsed = JSON.parse(raw) as {
@@ -210,7 +225,7 @@ async function collectGovUk(input: SourceAdapterContext): Promise<SourceCollecti
   const { ctx, source, fetcher, implementation, nowIso, retentionUntilIso, remainingQuota } = input;
   const endpoint = source.endpoint ?? 'https://www.gov.uk/api/search.json';
   const url = endpoint.includes('?') ? endpoint : `${endpoint}?q=artificial+intelligence+business&count=15&order=-public_timestamp`;
-  const res = await fetcher(url, { signal: ctx.signal });
+  const res = await fetcher(url, { signal: ctx.signal, allowedHosts: hostsFromUrls(url) });
   if (!res.ok) return { evidence: [], ok: false, error: `GOV.UK API HTTP ${res.status}` };
   const raw = await res.text();
   const parsed = JSON.parse(raw) as {
@@ -260,7 +275,7 @@ function parseFeedEntries(xml: string): Array<{ id: string; title: string; link:
 async function collectBankOfEngland(input: SourceAdapterContext): Promise<SourceCollectionOutcome> {
   const { ctx, source, fetcher, implementation, nowIso, retentionUntilIso, remainingQuota } = input;
   const url = source.endpoint ?? 'https://www.bankofengland.co.uk/rss/publications';
-  const res = await fetcher(url, { signal: ctx.signal });
+  const res = await fetcher(url, { signal: ctx.signal, allowedHosts: hostsFromUrls(url) });
   if (!res.ok) return { evidence: [], ok: false, error: `Bank of England HTTP ${res.status}` };
   const raw = await res.text();
   const snap = await persistSnapshotIfAllowed(ctx, source, `${ctx.job.periodKey.replace(':', '-')}-boe.txt`, raw, res.headers['content-type'] ?? 'application/xml');
@@ -310,7 +325,7 @@ async function collectBankOfEngland(input: SourceAdapterContext): Promise<Source
 async function collectLegislation(input: SourceAdapterContext): Promise<SourceCollectionOutcome> {
   const { ctx, source, fetcher, implementation, nowIso, retentionUntilIso, remainingQuota } = input;
   const url = source.endpoint ?? 'https://www.legislation.gov.uk/new/data.feed';
-  const res = await fetcher(url, { signal: ctx.signal });
+  const res = await fetcher(url, { signal: ctx.signal, allowedHosts: hostsFromUrls(url) });
   if (!res.ok) return { evidence: [], ok: false, error: `Legislation feed HTTP ${res.status}` };
   const raw = await res.text();
   const snap = await persistSnapshotIfAllowed(ctx, source, `${ctx.job.periodKey.replace(':', '-')}-legislation.xml`, raw, res.headers['content-type'] ?? 'application/atom+xml');
@@ -397,11 +412,12 @@ async function collectCompetitorPublic(input: SourceAdapterContext): Promise<Sou
     }
 
     const parsedUrl = new URL(targetUrl);
+    const allowedHosts = hostsFromUrls(targetUrl);
     const robotsUrl = `${parsedUrl.origin}/robots.txt`;
     callsUsed += 1;
     let robotsAllowed = true;
     try {
-      const robotsRes = await fetcher(robotsUrl, { signal: ctx.signal });
+      const robotsRes = await fetcher(robotsUrl, { signal: ctx.signal, allowedHosts });
       if (robotsRes.ok) {
         const robotsBody = await robotsRes.text();
         robotsAllowed = isAllowedByRobots(robotsBody, parsedUrl.pathname + parsedUrl.search);
@@ -417,7 +433,7 @@ async function collectCompetitorPublic(input: SourceAdapterContext): Promise<Sou
     }
 
     callsUsed += 1;
-    const pageRes = await fetcher(targetUrl, { signal: ctx.signal });
+    const pageRes = await fetcher(targetUrl, { signal: ctx.signal, allowedHosts });
     if (pageRes.status === 401 || pageRes.status === 403) {
       errors.push(`${comp.competitorId}: authentication/access restricted (HTTP ${pageRes.status})`);
       continue;

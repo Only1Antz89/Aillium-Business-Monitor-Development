@@ -15,11 +15,14 @@ import { canonicalJson, hashOf, sha256 } from '../../services/shared/hash.js';
 import type { WorkerContext } from '../interfaces/index.js';
 import {
   buildVertexAnthropicPayload,
+  buildVertexGeminiPayload,
   createStrategicReasoningWorker,
   evidencePackGenerationWorker,
   vertexAnthropicEndpoint,
   VertexCallError,
+  vertexGeminiEndpoint,
   type VertexAnthropicClient,
+  type VertexGeminiClient,
 } from '../reasoning/index.js';
 import { createReportVerificationWorker } from '../verification/index.js';
 
@@ -117,10 +120,10 @@ function createStoreContext(opts: {
         budgetLog.push(`reserve:${key}`);
         return { outcome: 'reserved', ...rec };
       },
-      async commit(key) {
+      async commit(key, usage) {
         const r = reservations.get(key);
         if (r) r.status = 'committed';
-        budgetLog.push(`commit:${key}`);
+        budgetLog.push(`commit:${key}:${usage.actualCostMinor}:${usage.inputTokens ?? 'none'}:${usage.outputTokens ?? 'none'}`);
       },
       async release(key) {
         const r = reservations.get(key);
@@ -265,7 +268,7 @@ describe('evidence_pack_generation, strategic_reasoning & report_verification', 
 
     expect(budgetLog).toEqual([
       'reserve:job_strategic_reasoning_1:strategy:v1',
-      'commit:job_strategic_reasoning_1:strategy:v1',
+      'commit:job_strategic_reasoning_1:strategy:v1:30:none:none',
     ]);
     expect(stratRes.output.recommendations.length).toBeGreaterThanOrEqual(2);
 
@@ -493,5 +496,73 @@ describe('evidence_pack_generation, strategic_reasoning & report_verification', 
     const second = await worker.run(stratCtx);
     expect(second.status).toBe('failed');
     if (second.status === 'failed') expect(second.error.code).toBe('already_called');
+  });
+
+  it('commits reserved estimate when usage is omitted, parses after commit without markAmbiguous, and supports Gemini Carbon high (G0)', async () => {
+    const carbonProfile: ModelProfile = {
+      profileId: 'gemini-monthly',
+      purpose: 'monthly_strategy',
+      provider: 'vertex-gemini',
+      modelId: 'gemini-4-carbon',
+      endpointLocation: 'eu',
+      requiredLocation: 'eu',
+      reasoningEffort: 'high',
+      effortSupport: 'verified',
+      maxInputTokens: 300_000,
+      maxOutputTokens: 64_000,
+      perExecutionBudgetMinor: 350,
+      monthlyBudgetMinor: 700,
+      retry: { maxAttempts: 1, backoffSeconds: 120 },
+      enabled: true,
+      paid: true,
+      budgetApprovedBy: 'Antz',
+      allowMaxEffort: false,
+      fallback: { policy: 'none', profileIds: [] },
+      pricing: { inputPerMillionMinor: 352, outputPerMillionMinor: 1760, verifiedAt: '2026-12-08T23:30:00.000Z' },
+    };
+
+    expect(vertexGeminiEndpoint('proj-1', 'eu', 'gemini-4-carbon')).toBe(
+      'https://aiplatform.eu.rep.googleapis.com/v1/projects/proj-1/locations/eu/publishers/google/models/gemini-4-carbon:generateContent',
+    );
+    const geminiPayload = buildVertexGeminiPayload(carbonProfile, 'sys', 'user');
+    expect(geminiPayload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'high' });
+
+    const records = fixtureRecords();
+    const { ctx: packCtx, objects } = createStoreContext({ jobType: 'evidence_pack_generation', records });
+    const packRes = await evidencePackGenerationWorker.run(packCtx);
+    if (packRes.status !== 'succeeded') throw new Error('pack failed');
+    const pack = { ...packRes.output.evidencePack, tenantId: TENANT, revision: 1 } as unknown as MonthlyEvidencePack;
+    records.monthly_evidence_packs = [pack as unknown as Record<string, unknown>];
+
+    // Missing usage + invalid JSON output -> commits reserved estimate (never £0) and returns invalid_model_output (never markAmbiguous)
+    const badJsonNoUsageClient: VertexGeminiClient = {
+      async generate() {
+        return {
+          text: 'NOT VALID JSON AT ALL',
+          usageReported: false,
+          inputTokens: null,
+          outputTokens: null,
+          finishReason: 'STOP',
+        };
+      },
+    };
+    const { ctx: badCtx, budgetLog: badLog, reservations: badRes } = createStoreContext({
+      jobType: 'strategic_reasoning',
+      paidModelsAllowed: true,
+      profiles: [carbonProfile],
+      params: { evidencePackId: pack.id, evidencePackHash: pack.contentHash, budgetProfileId: 'gemini-monthly' },
+      records,
+      objects,
+    });
+    const badWorker = createStrategicReasoningWorker({ geminiClient: badJsonNoUsageClient, gcpProjectId: 'abmd-dev' });
+    const badOut = await badWorker.run(badCtx);
+    expect(badOut.status).toBe('failed');
+    if (badOut.status === 'failed') expect(badOut.error.code).toBe('invalid_model_output');
+    // Estimated cost for 200k input @ 352 + 20k output @ 1760 = 70.4 + 35.2 = 106 minor
+    expect(badLog).toEqual([
+      'reserve:job_strategic_reasoning_1:strategy:v1',
+      'commit:job_strategic_reasoning_1:strategy:v1:106:none:none',
+    ]);
+    expect(badRes.get('job_strategic_reasoning_1:strategy:v1')?.status).toBe('committed');
   });
 });
