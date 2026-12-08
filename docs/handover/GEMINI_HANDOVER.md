@@ -51,11 +51,14 @@ cannot write records directly, see other tenants or execute business actions.
 |---|---|---|
 | Daily `external_collection` | `external_collection` | Only sources the platform says are due, active and licence-approved (`job.params.sourceIds`). Call `ctx.assertNotPaused(sourceId)` per source. |
 | Daily `intelligence_processing` | `evidence_normalization` → `evidence_classification` → `performance_analysis` | Produce competitor events, brand observations, market signals, risks, opportunities and material changes. |
+| Daily `weekly_news` (last day of each ISO week only) | `news_curation` | New 8 Dec (Antz's ask). `job.params.weekKey` (`W:YYYY-Www`). Read the week's `external_evidence` and the business's `company_knowledge` and `business_profiles`; pick 5 to 10 items the owner needs to know, each with a public `url`, `publisher`, `category` and one plain UK-English `whyItMatters` line. Output `{ briefing }` with id `nb_<weekKey>`. Use `gemini-daily` only when `paidModelsAllowed`; otherwise return `insufficient_data`. Never invent items or links. Shown in Business Dev and as an RSS feed. |
 | Month close `forecasting` | `statistical_forecasting`, then `historical_backtesting`, `forecast_model_selection` | BigQuery ML in `abmd_intelligence_<env>` (location `europe-west2`). Return `insufficient_data` when history is too short; never invent a forecast. |
 | Month close `adaptive_learning` | `adaptive_learning` | Learn from recommendation outcomes; previous month's outcomes are in `recommendation_outcomes`. |
 | Month close `evidence_pack` | `evidence_pack_generation` | Freeze everything the report may use, with a manifest; platform hashes it. |
 | Month close `strategic_report` | `strategic_reasoning` | Claude Opus 5.5 on Vertex via profile `claude-opus-monthly`. Every claim cites evidence ids from the pack. May be re-run once with `correctionRequirements`. |
 | Month close `verification` | `report_verification` | Analytical layer (`layer: 'analytical'`). The structural gate is Claude's. Both must say `ready` for the exact report version and content hash. |
+
+Company Knowledge (8 Dec): `ctx.records.latest('company_knowledge', tenantId, tenantId)` holds the business's own description, products, customers, brand and key facts. Use it for relevance, sector proposals and competitor suggestions. Proposals must be shown for a person to confirm; never write `industry`, `sector` or the competitor watchlist directly.
 
 ## Paid models
 

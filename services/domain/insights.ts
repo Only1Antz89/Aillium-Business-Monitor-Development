@@ -18,6 +18,7 @@ import type {
   ForecastRun,
   KpiDefinition,
   MarketSignal,
+  NewsBriefing,
   MonthlyReport,
   PipelineRun,
   RecommendationOutcome,
@@ -234,6 +235,21 @@ export async function competitors(p: Platform, tenantId: string) {
     watchlist: list.map((c) => ({ ...c, recentEvents: events.filter((e) => e.competitorId === c.competitorId).slice(0, 10) })),
     recentEvents: events.slice(0, 50),
     state: !list.length ? 'watchlist_empty' : events.length ? 'available' : 'awaiting_intelligence',
+  };
+}
+
+/**
+ * Weekly news briefings, newest first. States: available, awaiting_first_briefing
+ * (curation set up, nothing curated yet) or news_not_set_up (no curation worker).
+ */
+export async function news(p: Platform, tenantId: string, limit = 8) {
+  const briefings = (await latestList<Stored<NewsBriefing>>(p, 'news_briefings', tenantId, {}, 100)).sort((a, b) => b.weekKey.localeCompare(a.weekKey)).slice(0, Math.min(Math.max(limit, 1), 26));
+  const workers = await p.stores.state.get<{ jobTypes: Record<string, string> }>(STATE.settings, `${tenantId}:workers`);
+  const kind = workers?.value.jobTypes.news_curation ?? 'missing';
+  return {
+    state: briefings.length ? 'available' : kind === 'missing' ? 'news_not_set_up' : 'awaiting_first_briefing',
+    briefings: briefings.map((b) => ({ weekKey: b.weekKey, headline: b.headline, items: b.items, implementation: b.implementation, recordedAt: b.recordedAt, isTestData: b.dataOrigin !== 'live' })),
+    isTestData: briefings.some((b) => b.dataOrigin !== 'live'),
   };
 }
 

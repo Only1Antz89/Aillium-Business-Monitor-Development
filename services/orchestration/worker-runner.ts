@@ -36,6 +36,7 @@ export const OUTPUT_TABLES: Record<string, EntityTable> = {
   report: 'monthly_reports',
   recommendations: 'strategic_recommendations',
   verification: 'report_verifications',
+  briefing: 'news_briefings',
 };
 
 export interface JobState {

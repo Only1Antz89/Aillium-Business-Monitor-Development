@@ -92,6 +92,7 @@ export const TABLE_SPECS: TableSpec[] = [
   DEFAULT('competitor_events', 'Competitor developments.', [c('competitor_id', 'competitorId', 'STRING', 'Competitor id'), c('event_type', 'eventType', 'STRING', 'Event type')], ['tenant_id', 'competitor_id']),
   DEFAULT('brand_observations', 'Search and brand visibility observations.', [c('source_id', 'sourceId', 'STRING', 'Source id'), c('metric', 'metric', 'STRING', 'Metric'), c('period_key', 'period.key', 'STRING', 'Period'), c('value', 'value', 'FLOAT64', 'Value, NULL when missing')], ['tenant_id', 'metric', 'period_key']),
   DEFAULT('market_signals', 'Economic, regulatory, consumer and industry signals.', [c('category', 'category', 'STRING', 'Category')], ['tenant_id', 'category']),
+  DEFAULT('news_briefings', 'Weekly curated news briefing per business.', [c('week_key', 'weekKey', 'STRING', 'ISO week key')]),
   DEFAULT('business_risks', 'Detected business risks.', [c('status', 'status', 'STRING', 'Status')]),
   DEFAULT('business_opportunities', 'Detected business opportunities.', [c('status', 'status', 'STRING', 'Status')]),
   DEFAULT('forecast_runs', 'Forecast executions.', [c('run_id', 'runId', 'STRING', 'Run id'), c('pipeline_run_id', 'pipelineRunId', 'STRING', 'Pipeline run')]),

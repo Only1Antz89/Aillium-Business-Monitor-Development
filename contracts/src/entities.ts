@@ -380,6 +380,32 @@ export const MarketSignal = RecordEnvelope.extend({
   ...GeminiOutput,
 });
 
+/**
+ * The weekly "what you need to know" briefing: a handful of external items
+ * picked for this business from collected evidence, each with a plain line
+ * on why it matters. Every item links to its public source.
+ */
+export const NewsBriefing = RecordEnvelope.extend({
+  entity: z.literal('news_briefing'),
+  weekKey: PeriodKey,
+  headline: z.string().max(300).nullable(),
+  items: z
+    .array(
+      z.object({
+        title: z.string().max(300),
+        url: z.string().url(),
+        publisher: z.string().max(200),
+        publishedAt: UtcTimestamp.nullable(),
+        category: z.string().max(60),
+        whyItMatters: z.string().max(600),
+        evidenceId: Id.nullable(),
+      }),
+    )
+    .max(15),
+  ...GeminiOutput,
+});
+export type NewsBriefing = z.infer<typeof NewsBriefing>;
+
 const RiskOrOpportunity = {
   title: z.string().max(300),
   description: z.string().max(4000),
@@ -693,6 +719,7 @@ export const ENTITY_SCHEMAS = {
   competitor_events: CompetitorEvent,
   brand_observations: BrandObservation,
   market_signals: MarketSignal,
+  news_briefings: NewsBriefing,
   business_risks: BusinessRisk,
   business_opportunities: BusinessOpportunity,
   forecast_runs: ForecastRun,
@@ -716,6 +743,7 @@ export const ENTITY_TABLES = Object.keys(ENTITY_SCHEMAS) as EntityTable[];
 /** Tables Gemini's workers may append to (through the worker result path only). */
 export const GEMINI_WRITABLE_TABLES: EntityTable[] = [
   'external_evidence',
+  'news_briefings',
   'competitor_events',
   'brand_observations',
   'market_signals',

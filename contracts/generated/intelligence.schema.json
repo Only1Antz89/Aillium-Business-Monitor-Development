@@ -27,7 +27,8 @@
             "adaptive_learning",
             "evidence_pack_generation",
             "strategic_reasoning",
-            "report_verification"
+            "report_verification",
+            "news_curation"
           ]
         },
         "tenantId": {
@@ -106,7 +107,8 @@
             "adaptive_learning",
             "evidence_pack_generation",
             "strategic_reasoning",
-            "report_verification"
+            "report_verification",
+            "news_curation"
           ]
         },
         "tenantId": {
@@ -4139,6 +4141,196 @@
       },
       "required": [
         "verification"
+      ],
+      "additionalProperties": false
+    },
+    "output.news_curation": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "briefing": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+            },
+            "entity": {
+              "type": "string",
+              "const": "news_briefing"
+            },
+            "weekKey": {
+              "type": "string",
+              "pattern": "^(D:\\d{4}-\\d{2}-\\d{2}|W:\\d{4}-W\\d{2}|M:\\d{4}-\\d{2})$"
+            },
+            "headline": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "items": {
+              "maxItems": 15,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "publisher": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "publishedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "whyItMatters": {
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "evidenceId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "url",
+                  "publisher",
+                  "publishedAt",
+                  "category",
+                  "whyItMatters",
+                  "evidenceId"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "implementation": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "mock",
+                    "fixture",
+                    "production"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "version"
+              ],
+              "additionalProperties": false
+            },
+            "evidence": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "kpi_observation",
+                      "external_evidence",
+                      "department_summary",
+                      "source_record",
+                      "report",
+                      "recommendation_outcome",
+                      "forecast_prediction",
+                      "business_risk",
+                      "business_opportunity",
+                      "market_signal",
+                      "competitor_event",
+                      "brand_observation",
+                      "business_learning_record",
+                      "other"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "entity",
+            "weekKey",
+            "headline",
+            "items",
+            "implementation",
+            "evidence"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "briefing"
       ],
       "additionalProperties": false
     }

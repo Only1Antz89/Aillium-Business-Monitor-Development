@@ -227,6 +227,26 @@ const reportVerification = worker('report_verification', async (ctx) => {
   };
 });
 
+/** Mock weekly briefing: labelled, links only to fixture placeholders, never real news. */
+const newsCuration = worker('news_curation', async (ctx) => {
+  const weekKey = String(ctx.job.params.weekKey ?? '');
+  const evidence = (await ctx.records.list<{ id: string; revision: number; title: string }>('external_evidence', { limit: 3 })).items;
+  return {
+    status: 'succeeded',
+    output: {
+      briefing: {
+        entity: 'news_briefing', id: `nb_${weekKey}`, weekKey, headline: '[MOCK] Weekly briefing (test data)',
+        items: evidence.map((e, i) => ({
+          title: `[MOCK] ${e.title}`, url: `https://example.org/mock/${i + 1}`, publisher: 'Fixture source', publishedAt: null,
+          category: 'mock', whyItMatters: 'Mock curation output. Not real news.', evidenceId: e.id,
+        })),
+        implementation: impl('news_curation'),
+        evidence: evidence.map((e) => ({ kind: 'external_evidence' as const, id: e.id, revision: e.revision })),
+      },
+    } satisfies JobOutput<'news_curation'>,
+  };
+});
+
 export const MOCK_WORKERS: WorkerRegistry = {
   external_collection: externalCollection,
   evidence_normalization: evidenceNormalization,
@@ -239,4 +259,5 @@ export const MOCK_WORKERS: WorkerRegistry = {
   evidence_pack_generation: evidencePackGeneration,
   strategic_reasoning: strategicReasoning,
   report_verification: reportVerification,
+  news_curation: newsCuration,
 };

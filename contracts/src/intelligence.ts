@@ -21,6 +21,7 @@ import {
   MarketSignal,
   MonthlyEvidencePack,
   MonthlyReport,
+  NewsBriefing,
   ReportVerification,
   StrategicRecommendation,
 } from './entities.js';
@@ -37,6 +38,7 @@ export const JOB_TYPES = [
   'evidence_pack_generation',
   'strategic_reasoning',
   'report_verification',
+  'news_curation',
 ] as const;
 export const JobType = z.enum(JOB_TYPES);
 export type JobType = z.infer<typeof JobType>;
@@ -78,6 +80,7 @@ export const JOB_OUTPUTS = {
   evidence_pack_generation: z.object({ evidencePack: Draft(MonthlyEvidencePack) }),
   strategic_reasoning: z.object({ report: Draft(MonthlyReport), recommendations: z.array(Draft(StrategicRecommendation)).max(50) }),
   report_verification: z.object({ verification: Draft(ReportVerification) }),
+  news_curation: z.object({ briefing: Draft(NewsBriefing) }),
 } as const satisfies Record<JobType, z.ZodTypeAny>;
 
 export const WorkerResult = z.object({

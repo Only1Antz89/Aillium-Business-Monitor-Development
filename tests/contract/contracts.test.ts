@@ -10,8 +10,8 @@ import { OUTPUT_TABLES } from '../../services/orchestration/worker-runner.js';
 import { ROUTES } from '../../services/api/routes.js';
 
 describe('entities', () => {
-  it('defines the 28 logical entities from the brief plus company_knowledge, each with a BigQuery table', () => {
-    expect(ENTITY_TABLES).toHaveLength(29);
+  it('defines the 28 logical entities from the brief plus company_knowledge and news_briefings, each with a BigQuery table', () => {
+    expect(ENTITY_TABLES).toHaveLength(30);
     expect(TABLE_SPECS.map((s) => s.table).sort()).toEqual([...ENTITY_TABLES].sort());
   });
 
@@ -36,8 +36,8 @@ describe('entities', () => {
 });
 
 describe('intelligence contract', () => {
-  it('has an output schema and a mock for every one of the 11 job types', () => {
-    expect(JOB_TYPES).toHaveLength(11);
+  it('has an output schema and a mock for every one of the 12 job types (11 from the brief plus news_curation)', () => {
+    expect(JOB_TYPES).toHaveLength(12);
     for (const j of JOB_TYPES) {
       expect(JOB_OUTPUTS[j]).toBeDefined();
       expect(MOCK_WORKERS[j]?.implementation.kind).toBe('mock');

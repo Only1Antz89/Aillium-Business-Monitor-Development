@@ -21,7 +21,7 @@ import { AppError, Errors } from '../shared/errors.js';
 import { deterministicId, sha256 } from '../shared/hash.js';
 import { writeRevision } from '../shared/records.js';
 import { STATE } from '../shared/store/types.js';
-import { monthCloseSchedule, periodBounds } from '../shared/time.js';
+import { monthCloseSchedule, periodBounds, periodKeyFor } from '../shared/time.js';
 import { getSettings } from '../domain/business.js';
 import type { WorkerRunner } from './worker-runner.js';
 
@@ -52,7 +52,7 @@ export interface RunState {
 }
 
 export const MONTH_CLOSE_STEPS = ['month_end_notification', 'department_submissions', 'data_cutoff', 'forecasting', 'adaptive_learning', 'evidence_pack', 'strategic_report', 'verification', 'publication', 'report_ready_event'] as const;
-export const DAILY_STEPS = ['observations', 'external_collection', 'intelligence_processing', 'dashboard_summary', 'source_freshness', 'material_changes'] as const;
+export const DAILY_STEPS = ['observations', 'external_collection', 'intelligence_processing', 'weekly_news', 'dashboard_summary', 'source_freshness', 'material_changes'] as const;
 
 const step = (name: string): StepState => ({ name, status: 'pending', attempts: 0, startedAt: null, finishedAt: null, outputRef: null, error: null, implementation: null });
 
@@ -367,6 +367,16 @@ export class Orchestrator {
         run.context.waitingFor = undefined;
         if (a.result?.output) (run.context as Record<string, unknown>).materialChanges = (a.result.output as { materialChanges: unknown[] }).materialChanges;
         return { skipped: c.skipped && a.skipped, note: [n?.note, c.note, a.note].filter(Boolean).join('; ') || null, implementation: a.result?.implementation ?? c.result?.implementation ?? n?.result?.implementation ?? null };
+      }
+      case 'weekly_news': {
+        // Once a week: the daily cycle for the last day of an ISO week curates
+        // that week's briefing from what was collected.
+        const bounds = periodBounds(run.period);
+        const weekKey = periodKeyFor(new Date(bounds.startUtc), 'week');
+        if (periodKeyFor(new Date(bounds.endUtc), 'week') === weekKey) return { skipped: true, note: 'Not the end of a week' };
+        if (!this.runner.hasWorker('news_curation')) return { skipped: true, note: 'News curation is not set up yet' };
+        const r = await this.runJob(run, s.name, 'news_curation', { weekKey }, { optional: true });
+        return { skipped: r.skipped, note: r.note, ref: `news:${weekKey}`, implementation: r.result?.implementation ?? null };
       }
       case 'dashboard_summary': {
         const snapshot = await overview(this.p, t);
