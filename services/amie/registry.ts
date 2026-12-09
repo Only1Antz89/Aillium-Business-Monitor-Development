@@ -118,7 +118,7 @@ export const DEFAULT_PROVIDERS: ProviderSeed[] = [
     approvedBy: APPROVAL,
     health: never,
   },
-  rss('ncsc', 'NCSC news', 'https://www.ncsc.gov.uk/api/1/services/v1/news-rss-feed.xml', ['risk'], { credibility: 'official', attribution: 'National Cyber Security Centre (Open Government Licence)', commercialUse: 'permitted_with_attribution' }),
+  rss('ncsc', 'NCSC news', 'https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml', ['risk'], { credibility: 'official', attribution: 'National Cyber Security Centre (Open Government Licence)', commercialUse: 'permitted_with_attribution' }),
   rss('govuk-ai', 'GOV.UK: artificial intelligence', 'https://www.gov.uk/search/news-and-communications.atom?keywords=artificial+intelligence', ['risk', 'market'], { credibility: 'official', attribution: 'GOV.UK (Open Government Licence v3.0)' }),
   rss('govuk-smallbusiness', 'GOV.UK: small business', 'https://www.gov.uk/search/news-and-communications.atom?keywords=small+business', ['market', 'risk'], { credibility: 'official', attribution: 'GOV.UK (Open Government Licence v3.0)' }),
   rss('ico', 'ICO news', 'https://ico.org.uk/rss/news', ['risk'], { credibility: 'official', attribution: "Information Commissioner's Office (Open Government Licence)" }),
@@ -135,7 +135,7 @@ export const DEFAULT_PROVIDERS: ProviderSeed[] = [
 
   // ── Official announcements and changelogs (primary sources) ──
   rss('ms365-blog', 'Microsoft 365 blog', 'https://www.microsoft.com/en-us/microsoft-365/blog/feed/', ['competitor'], { credibility: 'primary' }),
-  rss('workspace-updates', 'Google Workspace updates', 'https://workspaceupdates.googleblog.com/feeds/posts/default', ['competitor'], { credibility: 'primary' }),
+  rss('workspace-updates', 'Google Workspace updates', 'https://feeds.feedburner.com/GoogleAppsUpdates', ['competitor'], { credibility: 'primary' }),
   rss('notion-releases', 'Notion releases', 'https://www.notion.com/releases/rss.xml', ['competitor'], { credibility: 'primary' }),
   rss('clickup-blog', 'ClickUp blog', 'https://clickup.com/blog/feed/', ['competitor'], { credibility: 'primary' }),
   rss('zoho-blog', 'Zoho blog', 'https://www.zoho.com/blog/feed', ['competitor'], { credibility: 'primary' }),
@@ -143,6 +143,8 @@ export const DEFAULT_PROVIDERS: ProviderSeed[] = [
   rss('openai-news', 'OpenAI news', 'https://openai.com/news/rss.xml', ['technology'], { credibility: 'primary' }),
   rss('google-ai', 'Google AI blog', 'https://blog.google/technology/ai/rss/', ['technology'], { credibility: 'primary' }),
   rss('huggingface', 'Hugging Face blog', 'https://huggingface.co/blog/feed.xml', ['technology', 'open_source'], { credibility: 'primary' }),
+  rss('cisa-advisories', 'CISA cybersecurity advisories', 'https://www.cisa.gov/cybersecurity-advisories/all.xml', ['risk', 'technology'], { credibility: 'official', attribution: 'US Cybersecurity and Infrastructure Security Agency (public domain)' }),
+  rss('gcp-release-notes', 'Google Cloud release notes', 'https://docs.cloud.google.com/feeds/gcp-release-notes.xml', ['technology'], { credibility: 'primary' }),
   rss('github-changelog', 'GitHub changelog', 'https://github.blog/changelog/feed/', ['technology'], { credibility: 'primary' }),
 ];
 
@@ -152,7 +154,8 @@ export function allowedHostsFor(p: Pick<AmieProvider, 'engine' | 'target'>): str
   const host = new URL(p.target).hostname.replace(/^www\./, '');
   const extra: Record<string, string[]> = {
     'feeds.bbci.co.uk': ['bbc.co.uk', 'bbci.co.uk'],
-    'workspaceupdates.googleblog.com': ['googleblog.com', 'blogger.com'],
+    'feeds.feedburner.com': ['feedproxy.google.com'],
+    'docs.cloud.google.com': ['cloud.google.com'],
     'notion.com': ['notion.so'],
   };
   return [host, ...(extra[host] ?? [])];
