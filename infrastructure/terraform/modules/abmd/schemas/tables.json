@@ -697,6 +697,105 @@
         }
       ]
     },
+    "department_notes": {
+      "description": "Daily department working notes (activity, agent or person) that build the monthly summary.",
+      "partition": {
+        "column": "recorded_at",
+        "type": "DAY"
+      },
+      "clustering": [
+        "tenant_id",
+        "period_key",
+        "department_id"
+      ],
+      "geminiWrites": false,
+      "schema": [
+        {
+          "name": "tenant_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "AilliumOS tenant UUID. Every query filters on it."
+        },
+        {
+          "name": "record_id",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Stable record identifier."
+        },
+        {
+          "name": "revision",
+          "type": "INT64",
+          "mode": "REQUIRED",
+          "description": "Append-only revision number, from 1."
+        },
+        {
+          "name": "schema_version",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Contract schema version the record was written with."
+        },
+        {
+          "name": "data_origin",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "live, fixture or mock. Only live is real intelligence."
+        },
+        {
+          "name": "recorded_at",
+          "type": "TIMESTAMP",
+          "mode": "REQUIRED",
+          "description": "UTC time the revision was stored. Used as the data cutoff."
+        },
+        {
+          "name": "recorded_by",
+          "type": "STRING",
+          "mode": "REQUIRED",
+          "description": "Service or user that wrote the revision."
+        },
+        {
+          "name": "supersedes_revision",
+          "type": "INT64",
+          "mode": "NULLABLE",
+          "description": "Revision this one corrects."
+        },
+        {
+          "name": "change_reason",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Why the revision was written."
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "mode": "REQUIRED",
+          "description": "Full record, validated against the JSON Schema of the same name."
+        },
+        {
+          "name": "department_id",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Department id"
+        },
+        {
+          "name": "period_key",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "Month key"
+        },
+        {
+          "name": "note_date",
+          "type": "DATE",
+          "mode": "NULLABLE",
+          "description": "Day"
+        },
+        {
+          "name": "source",
+          "type": "STRING",
+          "mode": "NULLABLE",
+          "description": "activity, agent or human"
+        }
+      ]
+    },
     "source_registry": {
       "description": "External intelligence source configuration.",
       "partition": {

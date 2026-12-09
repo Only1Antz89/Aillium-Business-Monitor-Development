@@ -16,6 +16,7 @@ import { writeRevision } from '../shared/records.js';
 import { STATE } from '../shared/store/types.js';
 import { monthCloseSchedule } from '../shared/time.js';
 import { getSettings, listDepartments } from './business.js';
+import { compileFromNotes } from './notes.js';
 import { writeCtx, type Platform } from './platform.js';
 
 type Stored<X> = X & { tenantId: string };
@@ -155,10 +156,26 @@ export async function refreshSubmissionStatuses(p: Platform, tenantId: string, p
     else if (row.status === 'late' && !row.submittedAt && now > row.graceEndsAt) next = 'unavailable';
     if (!next) continue;
     const { tenantId: _t, id: _i, revision, schemaVersion: _s, dataOrigin: _d, recordedAt: _ra, recordedBy: _rb, supersedesRevision: _sr, changeReason: _c, ...body } = row;
+    if (next === 'unavailable') {
+      // Nobody submitted: the month's notes become the summary rather than losing the month.
+      const compiled = await compileFromNotes(p, tenantId, periodKey, row.departmentId);
+      if (compiled) {
+        await writeRevision(p.stores.records, 'department_summaries', writeCtx(p, tenantId, 'abmd-orchestrator'), row.id, {
+          ...body,
+          ...compiled.sections,
+          status: 'submitted',
+          submittedAt: p.now().toISOString(),
+          submittedBy: { type: 'system', id: 'abmd-department-notes' },
+          unavailableReason: null,
+        }, { expectedLatestRevision: revision, changeReason: `compiled from ${compiled.noteCount} daily note(s) over ${compiled.activeDays} day(s)` });
+        changes.push({ departmentId: row.departmentId, status: 'submitted' });
+        continue;
+      }
+    }
     await writeRevision(p.stores.records, 'department_summaries', writeCtx(p, tenantId, 'abmd-orchestrator'), row.id, {
       ...body,
       status: next,
-      unavailableReason: next === 'unavailable' ? 'No submission by the end of the grace period' : body.unavailableReason,
+      unavailableReason: next === 'unavailable' ? 'No submission and no work recorded this month' : body.unavailableReason,
     }, { expectedLatestRevision: revision, changeReason: `status ${next}` });
     changes.push({ departmentId: row.departmentId, status: next });
   }
