@@ -97,7 +97,7 @@ export const TOOLS: ToolDef[] = [
     }),
     run: (p, t, a) => {
       const x = a as { area?: z.infer<typeof ResearchArea>; entity?: string; keyword?: string; since?: string; limit: number };
-      return amie.intelligence(p, t, { area: x.area, entity: x.entity, q: x.keyword, since: x.since, status: 'accepted', limit: x.limit });
+      return amie.intelligence(p, t, { area: x.area, entity: x.entity, q: x.keyword, since: x.since, status: 'accepted', sort: 'relevance', limit: x.limit });
     },
   },
   { name: 'get_market_intelligence_summary', title: 'Market intelligence summary', description: 'New developments this week by area, research freshness and recent alerts (security, competitor releases, model pricing, regulation, open-source discoveries, commercial opportunities).', input: Empty, run: (p, t) => amie.summary(p, t) },

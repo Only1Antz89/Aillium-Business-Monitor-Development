@@ -33,6 +33,8 @@ export const IntelligenceQuery = z.object({
   entity: z.string().max(100).optional(),
   minScore: z.coerce.number().min(0).max(1).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  /** relevance (default) or newest first, by publication date where the source gives one. */
+  sort: z.enum(['relevance', 'newest']).default('relevance'),
 });
 export type IntelligenceQuery = z.infer<typeof IntelligenceQuery>;
 
@@ -80,7 +82,11 @@ export async function intelligence(p: Platform, tenantId: string, q: Intelligenc
     .filter((r) => q.minScore === undefined || r.relevance.score >= q.minScore)
     .filter((r) => !q.entity || r.relatedEntities.some((e) => e.toLowerCase() === q.entity!.toLowerCase()))
     .filter((r) => !q.q || mentions(`${r.title} ${r.excerpt} ${r.relatedEntities.join(' ')}`, q.q))
-    .sort((a, b) => b.relevance.score - a.relevance.score || b.lastSeenAt.localeCompare(a.lastSeenAt));
+    .sort((a, b) =>
+      q.sort === 'newest'
+        ? (b.publishedAt ?? b.firstSeenAt).localeCompare(a.publishedAt ?? a.firstSeenAt) || b.relevance.score - a.relevance.score
+        : b.relevance.score - a.relevance.score || b.lastSeenAt.localeCompare(a.lastSeenAt),
+    );
   const runs = await latestRuns(p, tenantId, 1);
   return {
     state: rows.length ? 'available' : runs.length ? 'nothing_matching' : 'not_collected_yet',
