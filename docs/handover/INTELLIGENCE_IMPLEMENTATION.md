@@ -177,3 +177,26 @@ Because registering all 11 workers in `PRODUCTION_WORKERS` makes `resolveWorkers
   - Pre-existing note: `tests/integration/load.test.ts` (`serves 200 concurrent reads...`) hits macOS `SOMAXCONN=128` `ECONNRESET` when opening 200 simultaneous loopback sockets (untouched).
   - Minimal `tests/e2e/news.test.ts` adjustment (3 lines): passes `workers: { news_curation: MOCK_WORKERS.news_curation }` so Claude's Stage 3 mock-worker / `news_not_set_up` tests continue exercising the mock/uninstalled paths while `PRODUCTION_WORKERS.news_curation` is registered.
   - **Disclaimer**: Mock and fixture tests prove contracts, grounding, SSRF/redirect guards, URL allowlisting, budget reservations, and plumbing; **they do not prove live news curation, profile suggestion, or strategic reasoning quality.**
+
+### 7. AMIE (`amie.v1`) intelligence interpretation (9 Dec 2026, branch `gemini/amie-interpretation`)
+
+- **Semantic AMIE cluster classifier (`intelligence/analysis/amie-classifier.ts`, wired into `evidence_classification` & `performance_analysis`)**:
+  - Reads `amie_clusters`, accepted `amie_intelligence`, and mirrored `ev_<intelligenceId>` `external_evidence` read-only via `WorkerContext.records` — never mutating AMIE rows.
+  - Preserves AMIE's `amie-rules-v1` score alongside Gemini's own method names (`gemini-amie-rules-v1` offline; `gemini-amie-hydrogen-v1` when `paidModelsAllowed` and `gemini-daily` `gemini-4-hydrogen` medium is callable under full G0 reserve/commit/parse-after-commit budget guards).
+  - Never uses repeat sightings (`observations.length`) or social engagement (`observations[].engagement`, `relevance.factors.popularity`) for scoring; corroboration bonus uses distinct publishers (`independentSources`) only; strictly respects `usage.trainingAllowed: false` and wraps sanitised external text (`untrusted: true`) in untrusted data delimiters.
+  - `evidence_classification` emits grounded `MarketSignal` / `CompetitorEvent` drafts per cluster (once per cluster, citing all mirrored `ev_<id>` records). `performance_analysis` surfaces medium/high-significance clusters as `BusinessRisk` / `BusinessOpportunity` drafts and `materialChanges`, qualifying `speculation` / `opinion` / `prediction` claims honestly.
+- **Weekly market narrative (`intelligence/reasoning/amie-narrative.ts`) & AMIE-aware G1 `news_curation`**:
+  - `generateWeeklyMarketNarrative` + `verifyWeeklyMarketNarrative` build and verify weekly narratives from `amie_weekly_trends`, top `amie_clusters`, and mirrored `ev_<id>` records, strictly keeping `direction: 'insufficient_history'` (`previousAverage: null`) as missing rather than `0` and flagging unqualified speculation or fabricated references as `needs_correction`.
+  - G1 `news_curation` now incorporates AMIE distinct-publisher corroboration (`independentSources >= 2`), downweights `speculation`, and reads per-business area/topic outcome weights.
+- **Month-end pack, strategic report & analytical verification (`evidence-pack-worker.ts`, `prompt.ts`, `strategic-worker.ts`, `verification-worker.ts`)**:
+  - `evidence_pack_generation` freezes `amie.v1` snapshots (`clusters`, accepted `intelligence`, `weeklyTrends`, `alerts`, `links`) inside the canonical pack and `manifest`, plus logs an explicit data limitation when `amie_weekly_trends` contains `insufficient_history`.
+  - `strategic_reasoning` populates `competitorComparison` and `newMarkets` citing mirrored `ev_<intelligenceId>` `external_evidence` records verified cleanly against `pack.manifest`.
+  - `report_verification` expands `TABLE_OF_KIND` to all 11 valid `EVIDENCE_TABLES` kinds and rejects AMIE `speculation`/`opinion` asserted as confirmed/verified fact or `insufficient_history` trends claimed as starting from a zero baseline.
+- **Outcome learning from `amie_links` (`intelligence/learning/business-weights.ts`, `adaptive-learning-worker.ts`)**:
+  - Reads `amie_links` (`opportunity | risk | recommendation | decision | project | outcome | not_relevant` + `usefulness`) to adjust per-business `areaWeights`, `topicWeights`, `publisherWeights`, and `termWeights` strictly per tenant — never from popularity/engagement — and logs an `AMIE intelligence outcome learning` `BusinessLearningRecord`.
+- **Verification & open requests (9 Dec 2026)**:
+  - Contract proposal added to `SHARED_CONTRACTS.md` for `weekly_market_narratives` + `weekly_market_narrative` job type (for Reports tab rendering) and optional standalone `amie_classification` job type.
+  - `npm run typecheck`, `npm run config:validate`, `npm run contracts:check`, `npm run ownership:check` (**187 files**), and `npm run build` all pass.
+  - `npx vitest run intelligence/tests tests/unit tests/contract tests/e2e tests/integration/api-security.test.ts tests/integration/startup.test.ts`: **27 files, 183 tests passed, 0 failed** (including 41 tests across 7 files in `intelligence/tests/`, of which 7 tests are in `intelligence/tests/amie.test.ts`, plus all 13 `tests/unit/amie.test.ts` and 7 `tests/e2e/amie.test.ts` tests).
+  - `npm run acceptance`: **21 of 21 steps passed**.
+  - **Disclaimer**: Mock and fixture tests prove contracts, grounding, budget safety, tenant isolation, and pipeline plumbing; **they do not prove live AMIE collection, curation, forecasting, or strategic reasoning quality.**

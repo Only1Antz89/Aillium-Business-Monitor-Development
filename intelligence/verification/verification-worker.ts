@@ -65,7 +65,21 @@ const TABLE_OF_KIND: Record<string, string> = {
   department_summary: 'department_summaries',
   recommendation_outcome: 'recommendation_outcomes',
   forecast_prediction: 'forecast_predictions',
+  business_risk: 'business_risks',
+  business_opportunity: 'business_opportunities',
+  market_signal: 'market_signals',
+  competitor_event: 'competitor_events',
+  brand_observation: 'brand_observations',
+  business_learning_record: 'business_learning_records',
 };
+
+const AMIE_ZERO_BASELINE = [
+  /\b(?:up|increase[ds]?|rose|jump(?:ed)?|grew)\s+from\s+(?:0|zero)\b/i,
+  /\bbaseline\s+of\s+(?:0|zero)\b/i,
+  /\bprevious(?:ly)?\s+(?:0|zero)\s+per\s+week\b/i,
+];
+const UNQUALIFIED_FACT_ASSERTION = /\b(confirmed|verified fact|definitely|proven)\b/i;
+const CLAIM_QUALIFIERS = /\b(speculat|unconfirmed|opinion|commentary|reportedly|alleged|rumour|prediction)\b/i;
 
 export function createReportVerificationWorker(
   deps: ReportVerificationDeps = {},
@@ -159,6 +173,15 @@ export function createReportVerificationWorker(
       const obsById = new Map<string, KpiObservation>(packPayload.kpiObservations.map((o) => [o.id, o]));
       const obsByObservationId = new Map<string, KpiObservation>(packPayload.kpiObservations.map((o) => [o.observationId, o]));
       const subById = new Map(packPayload.departmentSummaries.map((s) => [s.id, s]));
+      const amieByEvId = new Map<string, NonNullable<FrozenEvidencePackPayload['amie']>['intelligence'][number]>();
+      for (const item of packPayload.amie?.intelligence ?? []) {
+        amieByEvId.set(item.evidenceId, item);
+        amieByEvId.set(`ev_${item.id}`, item);
+      }
+      const insufficientTrendLabels = (packPayload.amie?.weeklyTrends ?? [])
+        .flatMap((t) => t.rows)
+        .filter((r) => r.direction === 'insufficient_history' || r.previousAverage === null)
+        .map((r) => r.label.toLowerCase());
 
       const checkRefInManifest = (path: string, ev: EvidenceRef): boolean => {
         if (ev.kind === 'other' && ev.id === pack.id) return true;
@@ -261,6 +284,39 @@ export function createReportVerificationWorker(
                 path,
                 claim: claim.text,
                 reason: `Department summary ${sub.id} contains only unverified commentary, which cannot support a verified factual claim.`,
+              });
+            }
+          }
+
+          // Check AMIE claim-type honesty (speculation/opinion must not be asserted as confirmed/verified fact).
+          for (const ev of claim.evidence) {
+            if (ev.kind !== 'external_evidence') continue;
+            const amieItem = amieByEvId.get(ev.id);
+            if (!amieItem) continue;
+            if (
+              (amieItem.claimType === 'speculation' || amieItem.claimType === 'opinion') &&
+              UNQUALIFIED_FACT_ASSERTION.test(lower) &&
+              !CLAIM_QUALIFIERS.test(lower)
+            ) {
+              unsupportedClaims.push({
+                path,
+                claim: claim.text,
+                reason: `AMIE finding ${ev.id} carries claimType "${amieItem.claimType}" and cannot be stated as a confirmed or verified fact.`,
+              });
+            }
+          }
+
+          // Check AMIE insufficient_history trends never represented as a baseline of 0.
+          if (insufficientTrendLabels.length > 0 && AMIE_ZERO_BASELINE.some((re) => re.test(lower))) {
+            const mentionsTrend =
+              lower.includes('amie') ||
+              lower.includes('trend') ||
+              insufficientTrendLabels.some((lbl) => lbl.length >= 4 && lower.includes(lbl));
+            if (mentionsTrend && !/\binsufficient[\s_]history\b/.test(lower)) {
+              contradictions.push({
+                path,
+                detail: 'Claim treats an AMIE trend with insufficient_history as starting from a zero baseline.',
+                evidence: claim.evidence.slice(0, 3),
               });
             }
           }

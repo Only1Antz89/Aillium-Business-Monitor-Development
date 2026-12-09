@@ -6,9 +6,11 @@
  *
  * OWNER: Gemini
  */
+import type { IntelligenceCluster, IntelligenceLink, IntelligenceRecord } from '../../contracts/src/amie.js';
 import type { EvidenceRef, ImplementationRef } from '../../contracts/src/common.js';
 import type {
   CompetitorRegistryEntry,
+  ExternalEvidence,
   ForecastEvaluation,
   RecommendationOutcome,
   StrategicRecommendation,
@@ -39,29 +41,78 @@ export const adaptiveLearningWorker: IntelligenceWorker<'adaptive_learning'> = {
   implementation: ADAPTIVE_LEARNING_IMPL,
 
   async run(ctx: WorkerContext) {
-    const [outcomes, recommendations, forecastEvals, competitors, priorWeights] = await Promise.all([
+    const [outcomes, recommendations, forecastEvals, competitors, priorWeights, amieLinks, amieIntel, amieClusters, externalAll] = await Promise.all([
       ctx.records.list<RecommendationOutcome>('recommendation_outcomes', { limit: 500 }).then((r) => r.items),
       ctx.records.list<StrategicRecommendation>('strategic_recommendations', { limit: 500 }).then((r) => r.items),
       ctx.records.list<ForecastEvaluation>('forecast_evaluations', { limit: 500 }).then((r) => r.items),
       ctx.records.list<CompetitorRegistryEntry>('competitor_registry', { where: { status: 'watching' }, limit: 200 }).then((r) => r.items),
       loadBusinessRelevanceWeights(ctx),
+      ctx.records.list<IntelligenceLink>('amie_links', { limit: 500 }).then((r) => r.items),
+      ctx.records.list<IntelligenceRecord>('amie_intelligence', { limit: 1000 }).then((r) => r.items),
+      ctx.records.list<IntelligenceCluster>('amie_clusters', { limit: 300 }).then((r) => r.items),
+      ctx.records.list<ExternalEvidence>('external_evidence', { limit: 1000 }).then((r) => r.items),
     ]);
 
     const rawFeedback = Array.isArray(ctx.job.params.feedbackSignals)
       ? (ctx.job.params.feedbackSignals as BusinessFeedbackSignal[])
       : [];
 
+    // Resolve AMIE outcome links into `amie_link_outcome` signals (never from popularity or engagement).
+    const intelById = new Map(amieIntel.map((r) => [r.id, r]));
+    const clusterById = new Map(amieClusters.map((c) => [c.id, c]));
+    const mirroredEvById = new Map(externalAll.filter((e) => e.id.startsWith('ev_')).map((e) => [e.id, e]));
+    const amieLinkSignals: BusinessFeedbackSignal[] = [];
+    const amieEvidenceRefs: EvidenceRef[] = [];
+
+    for (const link of amieLinks) {
+      if (link.subject.kind === 'intelligence') {
+        const rec = intelById.get(link.subject.id);
+        if (!rec) continue;
+        amieLinkSignals.push({
+          kind: 'amie_link_outcome',
+          area: rec.area,
+          topicIds: rec.topicIds,
+          publisher: rec.publisher,
+          title: rec.title,
+          targetKind: link.target.kind,
+          usefulness: link.usefulness,
+        });
+        const ev = mirroredEvById.get(`ev_${rec.id}`);
+        if (ev) amieEvidenceRefs.push({ kind: 'external_evidence', id: ev.id, revision: ev.revision });
+      } else {
+        const cluster = clusterById.get(link.subject.id);
+        if (!cluster) continue;
+        const members = cluster.intelligenceIds
+          .map((id) => intelById.get(id))
+          .filter((r): r is IntelligenceRecord => Boolean(r));
+        const distinctPublishers = [...new Set(members.map((m) => m.publisher))];
+        amieLinkSignals.push({
+          kind: 'amie_link_outcome',
+          area: cluster.area,
+          topicIds: cluster.topicIds,
+          publisher: distinctPublishers[0] ?? null,
+          title: cluster.title,
+          targetKind: link.target.kind,
+          usefulness: link.usefulness,
+        });
+        for (const m of members.slice(0, 3)) {
+          const ev = mirroredEvById.get(`ev_${m.id}`);
+          if (ev) amieEvidenceRefs.push({ kind: 'external_evidence', id: ev.id, revision: ev.revision });
+        }
+      }
+    }
+
     const cycleCutoffPeriod = nextMonthKey(ctx.job.periodKey);
     const eligibleOutcomes = outcomes.filter((o) => o.availableFromPeriod <= cycleCutoffPeriod);
 
     const learningRecords: JobOutput<'adaptive_learning'>['learningRecords'] = [];
-    const hasWeightInputs = rawFeedback.length > 0 || competitors.length > 0;
+    const hasWeightInputs = rawFeedback.length > 0 || competitors.length > 0 || amieLinkSignals.length > 0;
 
     if (!eligibleOutcomes.length && !hasWeightInputs) {
       return {
         status: 'insufficient_data',
         output: { learningRecords: [] },
-        reason: 'No eligible recommendation outcomes or business feedback signals available for this cycle',
+        reason: 'No eligible recommendation outcomes, AMIE links or business feedback signals available for this cycle',
       };
     }
 
@@ -69,12 +120,14 @@ export const adaptiveLearningWorker: IntelligenceWorker<'adaptive_learning'> = {
       const updatedWeights = computeBusinessRelevanceWeights({
         prior: priorWeights,
         confirmedCompetitors: competitors.map((c) => ({ name: c.name, aliases: c.aliases })),
-        feedbackSignals: rawFeedback,
+        feedbackSignals: [...rawFeedback, ...amieLinkSignals],
         nowIso: ctx.now().toISOString(),
       });
       const weightEvidence: EvidenceRef[] = eligibleOutcomes.length
         ? [{ kind: 'recommendation_outcome', id: eligibleOutcomes[0]!.id, revision: eligibleOutcomes[0]!.revision }]
-        : [{ kind: 'other', id: ctx.job.tenantId, note: 'tenant feedback & competitor signals' }];
+        : amieEvidenceRefs.length
+          ? amieEvidenceRefs.slice(0, 10)
+          : [{ kind: 'other', id: ctx.job.tenantId, note: 'tenant feedback & competitor signals' }];
       learningRecords.push(
         encodeWeightsLearningRecord(
           ctx.job.tenantId,
@@ -84,6 +137,24 @@ export const adaptiveLearningWorker: IntelligenceWorker<'adaptive_learning'> = {
           ADAPTIVE_LEARNING_IMPL,
         ),
       );
+    }
+
+    if (amieLinkSignals.length > 0) {
+      const usefulCount = amieLinkSignals.filter((s) => s.kind === 'amie_link_outcome' && s.usefulness === 'useful' && s.targetKind !== 'not_relevant').length;
+      const negativeCount = amieLinkSignals.filter((s) => s.kind === 'amie_link_outcome' && (s.targetKind === 'not_relevant' || s.usefulness === 'not_useful')).length;
+      const ratio = amieLinkSignals.length ? Math.max(usefulCount, negativeCount) / amieLinkSignals.length : 0.5;
+      learningRecords.push({
+        entity: 'business_learning_record',
+        id: deterministicId('learn', ctx.job.tenantId, ctx.job.periodKey, 'amie-links'),
+        subject: 'AMIE intelligence outcome learning',
+        lesson: `Across ${amieLinkSignals.length} linked AMIE finding(s), ${usefulCount} proved useful and ${negativeCount} were marked not useful or not relevant; per-business area, topic and publisher weights updated without popularity signals.`,
+        confidence: calibratedConfidence(amieLinkSignals.length, ratio),
+        sourceRecommendationIds: [],
+        implementation: ADAPTIVE_LEARNING_IMPL,
+        evidence: amieEvidenceRefs.length
+          ? amieEvidenceRefs.slice(0, 50)
+          : amieLinks.slice(0, 10).map((l) => ({ kind: 'other' as const, id: l.id, note: 'amie_link' })),
+      });
     }
 
     if (eligibleOutcomes.length) {

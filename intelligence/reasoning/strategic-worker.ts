@@ -164,21 +164,65 @@ function synthesizeFromPack(input: {
     }
   }
 
+  const mirroredEvById = new Map(pack.externalEvidence.map((e) => [e.id, e]));
+  const amieIntelByCluster = new Map<string, NonNullable<FrozenEvidencePackPayload['amie']>['intelligence']>();
+  for (const item of pack.amie?.intelligence ?? []) {
+    const list = amieIntelByCluster.get(item.clusterId) ?? [];
+    list.push(item);
+    amieIntelByCluster.set(item.clusterId, list);
+  }
+  const amieClusterRefs = (clusterId: string): EvidenceRef[] => {
+    const members = amieIntelByCluster.get(clusterId) ?? [];
+    return members
+      .map((m) => mirroredEvById.get(m.evidenceId))
+      .filter((ev): ev is NonNullable<typeof ev> => Boolean(ev))
+      .slice(0, 10)
+      .map((ev) => ({ kind: 'external_evidence', id: ev.id, revision: ev.revision }));
+  };
+
+  const VALID_MANIFEST_KINDS = new Set([
+    'kpi_observation',
+    'external_evidence',
+    'department_summary',
+    'recommendation_outcome',
+    'forecast_prediction',
+    'business_risk',
+    'business_opportunity',
+    'market_signal',
+    'competitor_event',
+    'brand_observation',
+    'business_learning_record',
+  ]);
+
   const competitorComparison: ReportContent['competitorComparison'] = [];
+  const citedCompEvIds = new Set<string>();
   for (const ce of pack.competitorEvents.slice(0, 10)) {
     const evRefs = (ce.evidence as EvidenceRef[] | undefined)?.filter((e) => e.kind === 'external_evidence') ?? [];
     if (evRefs.length) {
+      for (const e of evRefs) citedCompEvIds.add(e.id);
       competitorComparison.push({
         text: `Competitor ${String(ce.competitorId)}: ${String(ce.summary)}`,
         evidence: evRefs,
       });
     }
   }
+  for (const cluster of (pack.amie?.clusters ?? []).filter((c) => c.area === 'competitor').slice(0, 10)) {
+    const evRefs = amieClusterRefs(cluster.id);
+    if (!evRefs.length || evRefs.every((e) => citedCompEvIds.has(e.id))) continue;
+    const members = amieIntelByCluster.get(cluster.id) ?? [];
+    const hasSpeculation = members.some((m) => m.claimType === 'speculation' || m.claimType === 'opinion');
+    const sourceNote = cluster.independentSources >= 2 ? ` across ${cluster.independentSources} independent publishers` : '';
+    const qualifier = hasSpeculation ? 'Unconfirmed competitor commentary: ' : 'Competitor development: ';
+    competitorComparison.push({
+      text: `${qualifier}${cluster.title}${sourceNote} (${cluster.relatedEntities.join(', ') || 'watched competitor'}).`,
+      evidence: evRefs,
+    });
+  }
 
   const threats: ReportContent['threats'] = [];
   for (const r of pack.businessRisks.slice(0, 10)) {
     const evRefs = ((r.evidence as EvidenceRef[] | undefined) ?? []).filter(
-      (e) => ['kpi_observation', 'external_evidence', 'department_summary', 'recommendation_outcome', 'forecast_prediction'].includes(e.kind),
+      (e) => VALID_MANIFEST_KINDS.has(e.kind),
     );
     threats.push({
       text: `${String(r.title)}: ${String(r.description)}`,
@@ -189,7 +233,7 @@ function synthesizeFromPack(input: {
   const opportunities: ReportContent['opportunities'] = [];
   for (const op of pack.businessOpportunities.slice(0, 10)) {
     const evRefs = ((op.evidence as EvidenceRef[] | undefined) ?? []).filter(
-      (e) => ['kpi_observation', 'external_evidence', 'department_summary', 'recommendation_outcome', 'forecast_prediction'].includes(e.kind),
+      (e) => VALID_MANIFEST_KINDS.has(e.kind),
     );
     opportunities.push({
       text: `${String(op.title)}: ${String(op.description)}`,
@@ -197,10 +241,25 @@ function synthesizeFromPack(input: {
     });
   }
   for (const sig of pack.marketSignals.filter((s) => s.relevance >= 0.5).slice(0, 5)) {
-    const evRefs = sig.evidence.filter((e) => e.kind === 'external_evidence');
+    const evRefs = sig.evidence.filter((e) => VALID_MANIFEST_KINDS.has(e.kind));
     opportunities.push({
       text: `Market signal (${sig.category}): ${sig.title}.`,
       evidence: evRefs.length ? evRefs : [packRef],
+    });
+  }
+
+  const newMarkets: ReportContent['newMarkets'] = [];
+  for (const cluster of (pack.amie?.clusters ?? [])
+    .filter((c) => ['market', 'technology', 'open_source'].includes(c.area) && (c.topScore >= 0.45 || c.independentSources >= 2))
+    .slice(0, 8)) {
+    const evRefs = amieClusterRefs(cluster.id);
+    if (!evRefs.length) continue;
+    const members = amieIntelByCluster.get(cluster.id) ?? [];
+    const hasSpeculation = members.some((m) => m.claimType === 'speculation' || m.claimType === 'opinion');
+    const qualifier = hasSpeculation ? 'Speculative/commentary signal — ' : '';
+    newMarkets.push({
+      text: `${qualifier}AMIE ${cluster.area} development: ${cluster.title} (${cluster.independentSources} independent publisher(s), AMIE rules score ${cluster.topScore.toFixed(2)}).`,
+      evidence: evRefs,
     });
   }
 
@@ -360,7 +419,7 @@ function synthesizeFromPack(input: {
       opportunities: opportunities.slice(0, 50),
       nextMonthOutlook: nextMonthOutlook.slice(0, 50),
       adaptations: adaptations.slice(0, 50),
-      newMarkets: [],
+      newMarkets: newMarkets.slice(0, 50),
       strategicChanges: [],
       previousRecommendationReview: previousRecommendationReview.slice(0, 50),
       recommendationIds: recommendations.map((r) => r.recommendationId),

@@ -19,7 +19,16 @@ export type BusinessFeedbackSignal =
   | { kind: 'suggestion_dismissed'; terms: string[]; category?: string; competitorName?: string }
   | { kind: 'news_opened'; title: string; publisher?: string; category?: string; terms?: string[] }
   | { kind: 'news_not_relevant'; title: string; publisher?: string; category?: string; terms?: string[] }
-  | { kind: 'competitor_confirmed'; name: string; aliases?: string[] };
+  | { kind: 'competitor_confirmed'; name: string; aliases?: string[] }
+  | {
+      kind: 'amie_link_outcome';
+      area: string;
+      topicIds: string[];
+      publisher?: string | null;
+      title: string;
+      targetKind: 'opportunity' | 'risk' | 'recommendation' | 'decision' | 'project' | 'outcome' | 'not_relevant';
+      usefulness: 'useful' | 'not_useful' | 'unknown';
+    };
 
 export interface BusinessRelevanceWeights {
   version: 1;
@@ -27,6 +36,8 @@ export interface BusinessRelevanceWeights {
   termWeights: Record<string, number>;
   publisherWeights: Record<string, number>;
   categoryWeights: Record<string, number>;
+  areaWeights?: Record<string, number>;
+  topicWeights?: Record<string, number>;
   confirmedCompetitorNames: string[];
 }
 
@@ -68,6 +79,8 @@ export function computeBusinessRelevanceWeights(input: {
   const termWeights: Record<string, number> = { ...(input.prior?.termWeights ?? {}) };
   const publisherWeights: Record<string, number> = { ...(input.prior?.publisherWeights ?? {}) };
   const categoryWeights: Record<string, number> = { ...(input.prior?.categoryWeights ?? {}) };
+  const areaWeights: Record<string, number> = { ...(input.prior?.areaWeights ?? {}) };
+  const topicWeights: Record<string, number> = { ...(input.prior?.topicWeights ?? {}) };
   const competitorNames = new Set<string>(input.prior?.confirmedCompetitorNames ?? []);
 
   for (const comp of input.confirmedCompetitors ?? []) {
@@ -112,6 +125,21 @@ export function computeBusinessRelevanceWeights(input: {
         }
         for (const tok of extractTokens(sig.name)) adjustWeight(termWeights, tok, 0.08);
         break;
+      case 'amie_link_outcome': {
+        // Outcome-based learning ONLY (useful / not_relevant / not_useful); never popularity or clicks.
+        const isNegative = sig.targetKind === 'not_relevant' || sig.usefulness === 'not_useful';
+        const isPositive = !isNegative && sig.usefulness === 'useful';
+        const topicDelta = isNegative ? -0.1 : isPositive ? 0.12 : 0.04;
+        const areaDelta = isNegative ? -0.06 : isPositive ? 0.08 : 0.04;
+        const pubDelta = isNegative ? -0.1 : isPositive ? 0.1 : 0.03;
+        const termDelta = isNegative ? -0.06 : isPositive ? 0.08 : 0.02;
+
+        if (sig.area) adjustWeight(areaWeights, sig.area, areaDelta);
+        for (const tid of sig.topicIds) adjustWeight(topicWeights, tid, topicDelta);
+        if (sig.publisher) adjustWeight(publisherWeights, sig.publisher, pubDelta);
+        for (const tok of extractTokens(sig.title)) adjustWeight(termWeights, tok, termDelta);
+        break;
+      }
     }
   }
 
@@ -127,9 +155,11 @@ export function computeBusinessRelevanceWeights(input: {
   return {
     version: 1,
     updatedAt: input.nowIso,
-    termWeights: trimMap(termWeights, 60),
-    publisherWeights: trimMap(publisherWeights, 30),
-    categoryWeights: trimMap(categoryWeights, 20),
+    termWeights: trimMap(termWeights, 45),
+    publisherWeights: trimMap(publisherWeights, 25),
+    categoryWeights: trimMap(categoryWeights, 15),
+    areaWeights: trimMap(areaWeights, 15),
+    topicWeights: trimMap(topicWeights, 30),
     confirmedCompetitorNames: [...competitorNames].slice(0, 50),
   };
 }
@@ -163,7 +193,11 @@ export function decodeWeightsLearningRecord(lesson: string): BusinessRelevanceWe
   try {
     const parsed = JSON.parse(lesson.slice(idx + WEIGHTS_MARKER.length)) as BusinessRelevanceWeights;
     if (parsed && parsed.version === 1 && typeof parsed.termWeights === 'object') {
-      return parsed;
+      return {
+        ...parsed,
+        areaWeights: parsed.areaWeights ?? {},
+        topicWeights: parsed.topicWeights ?? {},
+      };
     }
   } catch {
     return null;
@@ -200,7 +234,13 @@ export async function loadBusinessRelevanceWeights(ctx: WorkerContext): Promise<
 /** Score boost/penalty from per-business relevance weights for a candidate text, publisher and category. */
 export function scoreWithBusinessWeights(
   weights: BusinessRelevanceWeights | null | undefined,
-  input: { text: string; publisher?: string | null; category?: string | null },
+  input: {
+    text: string;
+    publisher?: string | null;
+    category?: string | null;
+    area?: string | null;
+    topicIds?: string[];
+  },
 ): number {
   if (!weights) return 0;
   let delta = 0;
@@ -219,6 +259,16 @@ export function scoreWithBusinessWeights(
   if (input.category) {
     const cw = weights.categoryWeights[input.category.trim().toLowerCase()];
     if (cw) delta += cw;
+  }
+  if (input.area && weights.areaWeights) {
+    const aw = weights.areaWeights[input.area.trim().toLowerCase()];
+    if (aw) delta += aw;
+  }
+  if (input.topicIds && weights.topicWeights) {
+    for (const tid of input.topicIds) {
+      const tw = weights.topicWeights[tid.trim().toLowerCase()];
+      if (tw) delta += tw;
+    }
   }
   return Math.max(-0.4, Math.min(0.45, delta));
 }

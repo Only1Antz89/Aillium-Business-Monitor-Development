@@ -5,6 +5,16 @@
  *
  * OWNER: Gemini
  */
+import type {
+  AmieAlert,
+  ClaimType,
+  CredibilityTier,
+  IntelligenceCluster,
+  IntelligenceLink,
+  IntelligenceRecord,
+  ResearchArea,
+  WeeklyTrends,
+} from '../../contracts/src/amie.js';
 import type { ImplementationRef } from '../../contracts/src/common.js';
 import type {
   BusinessObjective,
@@ -27,6 +37,7 @@ import type {
 } from '../../contracts/src/entities.js';
 import { canonicalJson, deterministicId } from '../../services/shared/hash.js';
 import { nextMonthKey } from '../../services/shared/time.js';
+import { sanitizeUntrustedText } from '../adapters/http.js';
 import type { IntelligenceWorker, WorkerContext } from '../interfaces/index.js';
 
 export const EVIDENCE_PACK_IMPL: ImplementationRef = {
@@ -74,6 +85,30 @@ export interface FrozenEvidencePackPayload {
   previousRecommendations: StrategicRecommendation[];
   recommendationOutcomes: RecommendationOutcome[];
   learningRecords: GenericEntity[];
+  amie?: {
+    interfaceVersion: 'amie.v1';
+    clusters: IntelligenceCluster[];
+    intelligence: Array<{
+      id: string;
+      evidenceId: string;
+      title: string;
+      excerpt: string;
+      publisher: string;
+      area: ResearchArea;
+      relatedEntities: string[];
+      claimType: ClaimType;
+      credibilityTier: CredibilityTier;
+      rulesScore: number;
+      rulesMethod: string;
+      clusterId: string;
+      independentSources: number;
+      usage: IntelligenceRecord['usage'];
+      untrusted: true;
+    }>;
+    weeklyTrends: WeeklyTrends[];
+    alerts: AmieAlert[];
+    links: IntelligenceLink[];
+  };
   dataLimitations: string[];
   manifest: Array<{ entity: string; id: string; revision: number }>;
 }
@@ -138,6 +173,7 @@ function buildDataLimitations(input: {
   summaries: DepartmentSummary[];
   sources: SourceRegistryEntry[];
   forecastRuns: ForecastRun[];
+  amieWeeklyTrends: WeeklyTrends[];
   periodKey: string;
 }): string[] {
   const limitations: string[] = [];
@@ -197,6 +233,15 @@ function buildDataLimitations(input: {
     );
   }
 
+  const insufficientTrendRows = input.amieWeeklyTrends.flatMap((t) => t.rows).filter(
+    (r) => r.direction === 'insufficient_history' || r.previousAverage === null,
+  );
+  if (insufficientTrendRows.length > 0) {
+    limitations.push(
+      `AMIE market trends contain ${insufficientTrendRows.length} row(s) with insufficient_history (missing history is not zero).`,
+    );
+  }
+
   return limitations.slice(0, 50);
 }
 
@@ -229,6 +274,11 @@ export const evidencePackGenerationWorker: IntelligenceWorker<'evidence_pack_gen
       previousRecommendations,
       outcomesAll,
       learningRecords,
+      amieClusters,
+      amieIntelAll,
+      amieWeeklyTrends,
+      amieAlerts,
+      amieLinks,
     ] = await Promise.all([
       ctx.records.latest<BusinessProfile>('business_profiles', ctx.job.tenantId),
       ctx.records.list<BusinessObjective>('business_objectives', { limit: 200 }).then((r) => r.items),
@@ -251,10 +301,17 @@ export const evidencePackGenerationWorker: IntelligenceWorker<'evidence_pack_gen
       ctx.records.list<StrategicRecommendation>('strategic_recommendations', { limit: 500 }).then((r) => r.items),
       ctx.records.list<RecommendationOutcome>('recommendation_outcomes', { limit: 500 }).then((r) => r.items),
       ctx.records.list<GenericEntity>('business_learning_records', { limit: 500 }).then((r) => r.items),
+      ctx.records.list<IntelligenceCluster>('amie_clusters', { limit: 300 }).then((r) => r.items),
+      ctx.records.list<IntelligenceRecord>('amie_intelligence', { limit: 1000 }).then((r) => r.items),
+      ctx.records.list<WeeklyTrends>('amie_weekly_trends', { limit: 50 }).then((r) => r.items),
+      ctx.records.list<AmieAlert>('amie_alerts', { limit: 200 }).then((r) => r.items),
+      ctx.records.list<IntelligenceLink>('amie_links', { limit: 500 }).then((r) => r.items),
     ]);
 
     const approvedObjectives = objectivesAll.filter((o) => o.approval.approved);
     const recommendationOutcomes = outcomesAll.filter((o) => o.availableFromPeriod <= cycleCutoffPeriod);
+    const acceptedAmieIntel = amieIntelAll.filter((r) => r.filter.status === 'accepted');
+    const amieClusterById = new Map(amieClusters.map((c) => [c.id, c]));
 
     const manifest: Array<{ entity: string; id: string; revision: number }> = [];
     const pushManifest = (entity: string, rows: Array<{ id: string; revision: number }>) => {
@@ -281,6 +338,10 @@ export const evidencePackGenerationWorker: IntelligenceWorker<'evidence_pack_gen
     pushManifest('strategic_recommendations', previousRecommendations);
     pushManifest('recommendation_outcomes', recommendationOutcomes);
     pushManifest('business_learning_records', learningRecords);
+    pushManifest('amie_clusters', amieClusters);
+    pushManifest('amie_weekly_trends', amieWeeklyTrends);
+    pushManifest('amie_alerts', amieAlerts);
+    pushManifest('amie_links', amieLinks);
 
     const dataLimitations = buildDataLimitations({
       profile: businessProfile,
@@ -290,6 +351,7 @@ export const evidencePackGenerationWorker: IntelligenceWorker<'evidence_pack_gen
       summaries: departmentSummaries,
       sources: externalSources,
       forecastRuns,
+      amieWeeklyTrends,
       periodKey: ctx.job.periodKey,
     });
 
@@ -320,6 +382,30 @@ export const evidencePackGenerationWorker: IntelligenceWorker<'evidence_pack_gen
       previousRecommendations,
       recommendationOutcomes,
       learningRecords,
+      amie: {
+        interfaceVersion: 'amie.v1',
+        clusters: amieClusters,
+        intelligence: acceptedAmieIntel.map((r) => ({
+          id: r.id,
+          evidenceId: `ev_${r.id}`,
+          title: sanitizeUntrustedText(r.title, 300),
+          excerpt: sanitizeUntrustedText(r.excerpt, 600),
+          publisher: r.publisher,
+          area: r.area,
+          relatedEntities: r.relatedEntities,
+          claimType: r.claimType,
+          credibilityTier: r.credibility.tier,
+          rulesScore: r.relevance.score,
+          rulesMethod: r.relevance.method,
+          clusterId: r.clusterId,
+          independentSources: amieClusterById.get(r.clusterId)?.independentSources ?? 1,
+          usage: r.usage,
+          untrusted: true,
+        })),
+        weeklyTrends: amieWeeklyTrends,
+        alerts: amieAlerts,
+        links: amieLinks,
+      },
       dataLimitations,
       manifest: manifest.slice(0, 20000),
     };

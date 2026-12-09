@@ -18,11 +18,9 @@ import { deterministicId } from '../../services/shared/hash.js';
 import { periodBounds, periodKeyFor } from '../../services/shared/time.js';
 import { sanitizeUntrustedText } from '../adapters/http.js';
 import type { IntelligenceWorker, WorkerContext } from '../interfaces/index.js';
-import {
-  loadBusinessRelevanceWeights,
-  scoreWithBusinessWeights,
-  type BusinessRelevanceWeights,
-} from '../learning/business-weights.js';
+import { loadBusinessRelevanceWeights, scoreWithBusinessWeights, type BusinessRelevanceWeights } from '../learning/business-weights.js';
+import type { VertexGeminiClient } from '../reasoning/vertex-gemini.js';
+import { classifyAmieClusters } from './amie-classifier.js';
 
 export const EVIDENCE_CLASSIFICATION_IMPL: ImplementationRef = {
   kind: 'production',
@@ -44,6 +42,8 @@ export interface DailyClassificationClient {
 
 export interface EvidenceClassificationDeps {
   llmClient?: DailyClassificationClient;
+  geminiClient?: VertexGeminiClient;
+  gcpProjectId?: string;
 }
 
 type ExternalEvidenceDraft = Omit<
@@ -234,6 +234,8 @@ export function computeRelevance(
     weights?: BusinessRelevanceWeights | null;
     publisher?: string | null;
     category?: string | null;
+    area?: string | null;
+    topicIds?: string[];
   } = {},
 ): number {
   const lower = text.toLowerCase();
@@ -300,6 +302,8 @@ export function computeRelevance(
     text,
     publisher: opts.publisher,
     category: opts.category,
+    area: opts.area,
+    topicIds: opts.topicIds,
   });
 
   return Number(Math.min(0.98, Math.max(0.1, score)).toFixed(2));
@@ -331,12 +335,25 @@ export function createEvidenceClassificationWorker(
     implementation: EVIDENCE_CLASSIFICATION_IMPL,
 
     async run(ctx: WorkerContext) {
-      const evidenceItems = (await ctx.records.list<ExternalEvidence>('external_evidence', {
-        limit: 500,
-        orderBy: { field: 'retrievedAt', direction: 'asc' },
-      })).items;
+      const [evidenceItems, amieResult] = await Promise.all([
+        ctx.records.list<ExternalEvidence>('external_evidence', {
+          limit: 500,
+          orderBy: { field: 'retrievedAt', direction: 'asc' },
+        }).then((r) => r.items),
+        classifyAmieClusters(ctx, {
+          geminiClient: deps.geminiClient,
+          gcpProjectId: deps.gcpProjectId,
+        }),
+      ]);
 
-      if (!evidenceItems.length) {
+      if (amieResult.status === 'failed' && amieResult.error) {
+        return {
+          status: 'failed',
+          error: amieResult.error,
+        };
+      }
+
+      if (!evidenceItems.length && !amieResult.classifications.length) {
         return {
           status: 'succeeded',
           output: {
@@ -365,9 +382,82 @@ export function createEvidenceClassificationWorker(
 
       const period = periodBounds(periodKeyFor(new Date(ctx.job.dataCutoffAt), 'day'));
 
+      // AMIE cluster-level semantic interpretation (read-only over AMIE rows; cites mirrored ev_<id>).
+      const amieHandledEvidenceIds = new Set<string>();
+      const amieObservedAt = ctx.now().toISOString();
+      for (const c of amieResult.classifications) {
+        for (const evId of c.evidenceIds) amieHandledEvidenceIds.add(evId);
+        const refs: EvidenceRef[] = c.evidenceIds
+          .map((evId) => amieResult.mirroredEvidenceById.get(evId))
+          .filter((ev): ev is ExternalEvidence => Boolean(ev))
+          .slice(0, 20)
+          .map((ev) => ({ kind: 'external_evidence', id: ev.id, revision: ev.revision }));
+
+        const fallbackRefs: EvidenceRef[] = refs.length
+          ? refs
+          : [{ kind: 'other', id: c.clusterId, note: `amie_cluster (${c.rulesMethod}=${c.rulesScore})` }];
+
+        const annotatedSummary =
+          `[method=${c.method}; rules=${c.rulesMethod}:${c.rulesScore.toFixed(2)}; sources=${c.independentSources}; claim=${c.claimTypeChecked}] ${c.rationale}`
+            .slice(0, 3500);
+
+        const matchedComp = c.area === 'competitor'
+          ? competitors.find((comp) => {
+              const lowerTitle = `${c.title} ${c.relatedEntities.join(' ')}`.toLowerCase();
+              return (
+                lowerTitle.includes(comp.name.toLowerCase()) ||
+                comp.aliases.some((a) => a.length >= 2 && lowerTitle.includes(a.toLowerCase()))
+              );
+            })
+          : null;
+
+        if (matchedComp) {
+          const detected = detectCompetitorEventType(`${c.title} ${c.rationale}`);
+          competitorEvents.push({
+            entity: 'competitor_event',
+            id: deterministicId('cevt', ctx.job.tenantId, matchedComp.competitorId, 'amie', c.clusterId),
+            competitorId: matchedComp.competitorId,
+            eventType: detected.eventType,
+            summary: sanitizeUntrustedText(annotatedSummary, 1500),
+            occurredAt: refs.length
+              ? (amieResult.mirroredEvidenceById.get(c.evidenceIds[0]!)?.publishedAt ?? amieObservedAt)
+              : amieObservedAt,
+            materiality: c.significance,
+            implementation: EVIDENCE_CLASSIFICATION_IMPL,
+            evidence: fallbackRefs,
+          });
+          continue;
+        }
+
+        const sigCat: MarketSignalDraft['category'] =
+          c.area === 'risk'
+            ? (/\b(interest rate|inflation|gdp|bank of england|recession)\b/i.test(c.title) ? 'economic' : 'regulatory')
+            : c.suggestedKind === 'opportunity'
+              ? 'opportunity'
+              : 'industry';
+
+        marketSignals.push({
+          entity: 'market_signal',
+          id: deterministicId('sig', ctx.job.tenantId, 'amie', c.clusterId),
+          category: sigCat,
+          title: sanitizeUntrustedText(c.title, 280),
+          summary: annotatedSummary,
+          relevance: Math.min(1, Math.max(0, c.geminiScore)),
+          region: 'GB',
+          observedAt: refs.length
+            ? (amieResult.mirroredEvidenceById.get(c.evidenceIds[0]!)?.publishedAt ?? amieObservedAt)
+            : amieObservedAt,
+          implementation: EVIDENCE_CLASSIFICATION_IMPL,
+          evidence: fallbackRefs,
+        });
+      }
+
       for (const ev of evidenceItems) {
         if (ctx.signal.aborted) {
           return { status: 'failed', error: { code: 'aborted', message: 'Evidence classification aborted', retryable: true } };
+        }
+        if (amieHandledEvidenceIds.has(ev.id)) {
+          continue;
         }
 
         const ref: EvidenceRef[] = [{ kind: 'external_evidence', id: ev.id, revision: ev.revision }];

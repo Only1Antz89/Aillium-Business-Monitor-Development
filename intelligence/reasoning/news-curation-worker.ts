@@ -9,6 +9,7 @@
  *
  * OWNER: Gemini
  */
+import type { IntelligenceCluster, IntelligenceRecord } from '../../contracts/src/amie.js';
 import type { EvidenceRef, ImplementationRef } from '../../contracts/src/common.js';
 import type { ModelProfile } from '../../contracts/src/config.js';
 import type {
@@ -45,6 +46,8 @@ interface CandidateItem {
   publisher: string;
   summary: string;
   score: number;
+  independentSources?: number;
+  claimType?: string;
 }
 
 const OFFICIAL_SOURCE_IDS = new Set([
@@ -119,6 +122,8 @@ function buildNewsPrompt(input: {
     publisher: c.publisher,
     publishedAt: c.evidence.publishedAt,
     category: c.evidence.category,
+    ...(c.independentSources !== undefined ? { independentSources: c.independentSources } : {}),
+    ...(c.claimType ? { claimType: c.claimType } : {}),
     title: sanitizeUntrustedText(c.evidence.title, 260),
     summary: sanitizeUntrustedText(c.summary, 600),
   }));
@@ -178,7 +183,7 @@ export function createNewsCurationWorker(deps: NewsCurationDeps = {}): Intellige
         };
       }
 
-      const [evidenceAll, sources, knowledge, profile, objectives, competitors, weights] = await Promise.all([
+      const [evidenceAll, sources, knowledge, profile, objectives, competitors, weights, amieClusters, amieIntel] = await Promise.all([
         ctx.records.list<ExternalEvidence>('external_evidence', { limit: 1000, orderBy: { field: 'retrievedAt', direction: 'desc' } }).then((r) => r.items),
         ctx.records.list<SourceRegistryEntry>('source_registry', { limit: 200 }).then((r) => r.items),
         ctx.records.latest<CompanyKnowledge>('company_knowledge', ctx.job.tenantId),
@@ -186,11 +191,17 @@ export function createNewsCurationWorker(deps: NewsCurationDeps = {}): Intellige
         ctx.records.list<BusinessObjective>('business_objectives', { limit: 200 }).then((r) => r.items.filter((o) => o.approval.approved && o.status === 'active')),
         ctx.records.list<CompetitorRegistryEntry>('competitor_registry', { where: { status: 'watching' }, limit: 200 }).then((r) => r.items),
         loadBusinessRelevanceWeights(ctx),
+        ctx.records.list<IntelligenceCluster>('amie_clusters', { limit: 300 }).then((r) => r.items),
+        ctx.records.list<IntelligenceRecord>('amie_intelligence', { limit: 1000 }).then((r) => r.items),
       ]);
 
       const startMs = new Date(bounds.startUtc).getTime();
       const endMs = new Date(bounds.endUtc).getTime();
       const sourcesById = new Map(sources.map((s) => [s.sourceId, s]));
+      const amieIntelByEvId = new Map(
+        amieIntel.filter((r) => r.filter.status === 'accepted').map((r) => [`ev_${r.id}`, r]),
+      );
+      const amieClustersById = new Map(amieClusters.map((c) => [c.id, c]));
 
       // 1. Candidate set: inside week bounds + valid public HTTP(S) URL + deduped by canonical URL.
       const seenUrls = new Set<string>();
@@ -210,17 +221,21 @@ export function createNewsCurationWorker(deps: NewsCurationDeps = {}): Intellige
         if (seenUrls.has(canon)) continue;
         seenUrls.add(canon);
 
-        const publisher = publisherFor(ev, sourcesById, canon);
-        const summary = sanitizeUntrustedText(ev.classification?.summary ?? ev.title, 800);
+        const linkedIntel = amieIntelByEvId.get(ev.id);
+        const linkedCluster = linkedIntel ? amieClustersById.get(linkedIntel.clusterId) : undefined;
+        const publisher = linkedIntel?.publisher ?? publisherFor(ev, sourcesById, canon);
+        const summary = sanitizeUntrustedText(ev.classification?.summary ?? linkedIntel?.excerpt ?? ev.title, 800);
         const combinedText = `${ev.title} ${summary}`;
 
-        // 2. Deterministic pre-rank: Company Knowledge + profile + objectives + competitors + official weight + recency + G5 weights.
+        // 2. Deterministic pre-rank: Company Knowledge + profile + objectives + competitors + official weight + distinct-publisher corroboration + recency + G5 weights.
         let score = computeRelevance(combinedText, profile, {
           knowledge,
           competitors,
           weights,
           publisher,
           category: ev.category,
+          area: linkedIntel?.area ?? null,
+          topicIds: linkedCluster?.topicIds ?? linkedIntel?.topicIds,
         });
 
         for (const obj of objectives) {
@@ -236,11 +251,28 @@ export function createNewsCurationWorker(deps: NewsCurationDeps = {}): Intellige
           score += 0.14;
         }
 
+        // Distinct-publisher corroboration boost from AMIE clusters (never repeat sightings or popularity).
+        if (linkedCluster) {
+          if (linkedCluster.independentSources >= 3) score += 0.12;
+          else if (linkedCluster.independentSources >= 2) score += 0.07;
+        }
+        if (linkedIntel?.claimType === 'speculation') {
+          score -= 0.06;
+        }
+
         const tsMs = new Date(ev.publishedAt ?? ev.retrievedAt).getTime();
         const recency = Math.max(0, Math.min(1, (tsMs - startMs) / Math.max(1, endMs - startMs)));
         score += recency * 0.08;
 
-        candidates.push({ evidence: ev, canonicalUrl: canon, publisher, summary, score });
+        candidates.push({
+          evidence: ev,
+          canonicalUrl: canon,
+          publisher,
+          summary,
+          score,
+          independentSources: linkedCluster?.independentSources,
+          claimType: linkedIntel?.claimType,
+        });
       }
 
       if (!candidates.length) {
