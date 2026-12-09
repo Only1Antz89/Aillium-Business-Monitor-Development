@@ -10,13 +10,17 @@ import type { EvidenceRef, ImplementationRef } from '../../contracts/src/common.
 import type { ModelProfile } from '../../contracts/src/config.js';
 import type {
   BusinessProfile,
+  CompanyKnowledge,
   CompetitorRegistryEntry,
   ExternalEvidence,
 } from '../../contracts/src/entities.js';
 import { deterministicId } from '../../services/shared/hash.js';
 import { periodBounds, periodKeyFor } from '../../services/shared/time.js';
 import { sanitizeUntrustedText } from '../adapters/http.js';
-import type { IntelligenceWorker, JobOutput, WorkerContext } from '../interfaces/index.js';
+import type { IntelligenceWorker, WorkerContext } from '../interfaces/index.js';
+import { loadBusinessRelevanceWeights, scoreWithBusinessWeights, type BusinessRelevanceWeights } from '../learning/business-weights.js';
+import type { VertexGeminiClient } from '../reasoning/vertex-gemini.js';
+import { classifyAmieClusters } from './amie-classifier.js';
 
 export const EVIDENCE_CLASSIFICATION_IMPL: ImplementationRef = {
   kind: 'production',
@@ -38,6 +42,8 @@ export interface DailyClassificationClient {
 
 export interface EvidenceClassificationDeps {
   llmClient?: DailyClassificationClient;
+  geminiClient?: VertexGeminiClient;
+  gcpProjectId?: string;
 }
 
 type ExternalEvidenceDraft = Omit<
@@ -115,35 +121,191 @@ function detectMarketSignalCategory(
   return 'industry';
 }
 
-function computeRelevance(text: string, profile: BusinessProfile | null): number {
-  const lower = text.toLowerCase();
-  let score = 0.45;
-  const keywords = [
-    'uk',
-    'united kingdom',
-    'b2b',
-    'ai',
-    'automation',
-    'agent',
-    'software',
-    'productivity',
-    'sme',
-    'enterprise',
-    'pilot',
+const RELEVANCE_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'your', 'their',
+  'have', 'has', 'are', 'was', 'were', 'will', 'can', 'how', 'why', 'what',
+  'about', 'more', 'most', 'want', 'without', 'one', 'across', 'services',
+  'service', 'company', 'business', 'businesses', 'team', 'teams', 'work',
+  'website', 'https', 'http', 'www', 'com', 'org', 'name', 'location',
+]);
+
+function tokenizeMeaningful(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 3 && !RELEVANCE_STOPWORDS.has(t)),
+    ),
   ];
-  for (const kw of keywords) {
-    if (lower.includes(kw)) score += 0.06;
+}
+
+export interface BusinessMatchTerms {
+  productTerms: string[];
+  customerTerms: string[];
+  sectorTerms: string[];
+  competitorNames: string[];
+}
+
+/** Extract deterministic business matching terms from Company Knowledge, profile and competitors. */
+export function extractBusinessTerms(input: {
+  knowledge?: CompanyKnowledge | null;
+  profile?: BusinessProfile | null;
+  competitors?: CompetitorRegistryEntry[];
+}): BusinessMatchTerms {
+  const productTerms = new Set<string>();
+  const customerTerms = new Set<string>();
+  const sectorTerms = new Set<string>();
+  const competitorNames = new Set<string>();
+
+  if (input.knowledge) {
+    for (const t of tokenizeMeaningful(input.knowledge.sections.productsAndServices)) productTerms.add(t);
+    for (const t of tokenizeMeaningful(input.knowledge.sections.customers)) customerTerms.add(t);
+    for (const t of tokenizeMeaningful(input.knowledge.sections.overview)) sectorTerms.add(t);
+    for (const t of tokenizeMeaningful(input.knowledge.sections.keyFacts)) sectorTerms.add(t);
+    if (input.knowledge.businessName.trim().length >= 3) competitorNames.add(input.knowledge.businessName.trim().toLowerCase());
   }
+
+  const p = input.profile;
+  if (p) {
+    if (p.productsAndServices.status === 'configured' && Array.isArray(p.productsAndServices.value)) {
+      for (const item of p.productsAndServices.value) {
+        for (const t of tokenizeMeaningful(`${item.name} ${item.description ?? ''}`)) productTerms.add(t);
+      }
+    }
+    if (p.targetCustomerProfiles.status === 'configured' && Array.isArray(p.targetCustomerProfiles.value)) {
+      for (const item of p.targetCustomerProfiles.value) {
+        for (const t of tokenizeMeaningful(`${item.name} ${item.description}`)) customerTerms.add(t);
+      }
+    }
+    if (p.businessModel.status === 'configured' && p.businessModel.value) {
+      for (const t of tokenizeMeaningful(p.businessModel.value)) sectorTerms.add(t);
+    }
+    if (p.industry.status === 'configured' && p.industry.value) {
+      for (const t of tokenizeMeaningful(p.industry.value)) sectorTerms.add(t);
+    }
+    if (p.sector.status === 'configured' && p.sector.value) {
+      for (const t of tokenizeMeaningful(p.sector.value)) sectorTerms.add(t);
+    }
+    if (p.geographicMarkets.status === 'configured' && Array.isArray(p.geographicMarkets.value)) {
+      for (const g of p.geographicMarkets.value) {
+        for (const t of tokenizeMeaningful(g)) sectorTerms.add(t);
+      }
+    }
+  }
+
+  for (const c of input.competitors ?? []) {
+    if (c.name.trim().length >= 2) competitorNames.add(c.name.trim().toLowerCase());
+    for (const a of c.aliases) {
+      if (a.trim().length >= 2) competitorNames.add(a.trim().toLowerCase());
+    }
+  }
+
+  return {
+    productTerms: [...productTerms],
+    customerTerms: [...customerTerms],
+    sectorTerms: [...sectorTerms],
+    competitorNames: [...competitorNames],
+  };
+}
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function textContainsTerm(lowerText: string, term: string): boolean {
+  if (term.length <= 3) {
+    return new RegExp(`\\b${escapeRegex(term)}\\b`).test(lowerText);
+  }
+  return lowerText.includes(term);
+}
+
+/**
+ * Score candidate relevance against Company Knowledge, profile fields,
+ * confirmed competitors and per-business learning weights.
+ */
+export function computeRelevance(
+  text: string,
+  profile: BusinessProfile | null,
+  opts: {
+    knowledge?: CompanyKnowledge | null;
+    competitors?: CompetitorRegistryEntry[];
+    weights?: BusinessRelevanceWeights | null;
+    publisher?: string | null;
+    category?: string | null;
+    area?: string | null;
+    topicIds?: string[];
+  } = {},
+): number {
+  const lower = text.toLowerCase();
+  const terms = extractBusinessTerms({
+    knowledge: opts.knowledge,
+    profile,
+    competitors: opts.competitors,
+  });
+
+  const hasBusinessContext =
+    terms.productTerms.length > 0 ||
+    terms.customerTerms.length > 0 ||
+    terms.sectorTerms.length > 0 ||
+    terms.competitorNames.length > 0;
+
+  let score = hasBusinessContext ? 0.2 : 0.4;
+
+  // Match products & services, customer terms and overview/sector terms from Company Knowledge & profile.
+  let productHits = 0;
+  for (const t of terms.productTerms) {
+    if (textContainsTerm(lower, t)) productHits += 1;
+  }
+  score += Math.min(0.32, productHits * 0.11);
+
+  let customerHits = 0;
+  for (const t of terms.customerTerms) {
+    if (textContainsTerm(lower, t)) customerHits += 1;
+  }
+  score += Math.min(0.24, customerHits * 0.1);
+
+  let sectorHits = 0;
+  for (const t of terms.sectorTerms) {
+    if (textContainsTerm(lower, t)) sectorHits += 1;
+  }
+  score += Math.min(0.22, sectorHits * 0.08);
+
+  for (const comp of terms.competitorNames) {
+    if (textContainsTerm(lower, comp)) {
+      score += 0.18;
+      break;
+    }
+  }
+
+  // Fallback UK B2B AI keywords only when neither Company Knowledge nor profile terms exist yet.
+  if (!hasBusinessContext) {
+    const fallbackKeywords = ['uk', 'united kingdom', 'b2b', 'ai', 'automation', 'agent', 'software', 'productivity', 'sme', 'enterprise', 'pilot'];
+    for (const kw of fallbackKeywords) {
+      if (textContainsTerm(lower, kw)) score += 0.06;
+    }
+  }
+
   if (profile?.industry.status === 'configured' && profile.industry.value) {
-    for (const token of profile.industry.value.toLowerCase().split(/\s+/)) {
-      if (token.length >= 3 && lower.includes(token)) score += 0.1;
+    for (const token of tokenizeMeaningful(profile.industry.value)) {
+      if (textContainsTerm(lower, token)) score += 0.08;
     }
   }
   if (profile?.sector.status === 'configured' && profile.sector.value) {
-    for (const token of profile.sector.value.toLowerCase().split(/\s+/)) {
-      if (token.length >= 3 && lower.includes(token)) score += 0.1;
+    for (const token of tokenizeMeaningful(profile.sector.value)) {
+      if (textContainsTerm(lower, token)) score += 0.08;
     }
   }
+
+  score += scoreWithBusinessWeights(opts.weights, {
+    text,
+    publisher: opts.publisher,
+    category: opts.category,
+    area: opts.area,
+    topicIds: opts.topicIds,
+  });
+
   return Number(Math.min(0.98, Math.max(0.1, score)).toFixed(2));
 }
 
@@ -173,12 +335,25 @@ export function createEvidenceClassificationWorker(
     implementation: EVIDENCE_CLASSIFICATION_IMPL,
 
     async run(ctx: WorkerContext) {
-      const evidenceItems = (await ctx.records.list<ExternalEvidence>('external_evidence', {
-        limit: 500,
-        orderBy: { field: 'retrievedAt', direction: 'asc' },
-      })).items;
+      const [evidenceItems, amieResult] = await Promise.all([
+        ctx.records.list<ExternalEvidence>('external_evidence', {
+          limit: 500,
+          orderBy: { field: 'retrievedAt', direction: 'asc' },
+        }).then((r) => r.items),
+        classifyAmieClusters(ctx, {
+          geminiClient: deps.geminiClient,
+          gcpProjectId: deps.gcpProjectId,
+        }),
+      ]);
 
-      if (!evidenceItems.length) {
+      if (amieResult.status === 'failed' && amieResult.error) {
+        return {
+          status: 'failed',
+          error: amieResult.error,
+        };
+      }
+
+      if (!evidenceItems.length && !amieResult.classifications.length) {
         return {
           status: 'succeeded',
           output: {
@@ -190,11 +365,15 @@ export function createEvidenceClassificationWorker(
         };
       }
 
-      const competitors = (await ctx.records.list<CompetitorRegistryEntry>('competitor_registry', {
-        where: { status: 'watching' },
-        limit: 200,
-      })).items;
-      const profile = await ctx.records.latest<BusinessProfile>('business_profiles', ctx.job.tenantId);
+      const [competitors, profile, knowledge, weights] = await Promise.all([
+        ctx.records.list<CompetitorRegistryEntry>('competitor_registry', {
+          where: { status: 'watching' },
+          limit: 200,
+        }).then((r) => r.items),
+        ctx.records.latest<BusinessProfile>('business_profiles', ctx.job.tenantId),
+        ctx.records.latest<CompanyKnowledge>('company_knowledge', ctx.job.tenantId),
+        loadBusinessRelevanceWeights(ctx),
+      ]);
 
       const updatedEvidence: ExternalEvidenceDraft[] = [];
       const competitorEvents: CompetitorEventDraft[] = [];
@@ -203,9 +382,82 @@ export function createEvidenceClassificationWorker(
 
       const period = periodBounds(periodKeyFor(new Date(ctx.job.dataCutoffAt), 'day'));
 
+      // AMIE cluster-level semantic interpretation (read-only over AMIE rows; cites mirrored ev_<id>).
+      const amieHandledEvidenceIds = new Set<string>();
+      const amieObservedAt = ctx.now().toISOString();
+      for (const c of amieResult.classifications) {
+        for (const evId of c.evidenceIds) amieHandledEvidenceIds.add(evId);
+        const refs: EvidenceRef[] = c.evidenceIds
+          .map((evId) => amieResult.mirroredEvidenceById.get(evId))
+          .filter((ev): ev is ExternalEvidence => Boolean(ev))
+          .slice(0, 20)
+          .map((ev) => ({ kind: 'external_evidence', id: ev.id, revision: ev.revision }));
+
+        const fallbackRefs: EvidenceRef[] = refs.length
+          ? refs
+          : [{ kind: 'other', id: c.clusterId, note: `amie_cluster (${c.rulesMethod}=${c.rulesScore})` }];
+
+        const annotatedSummary =
+          `[method=${c.method}; rules=${c.rulesMethod}:${c.rulesScore.toFixed(2)}; sources=${c.independentSources}; claim=${c.claimTypeChecked}] ${c.rationale}`
+            .slice(0, 3500);
+
+        const matchedComp = c.area === 'competitor'
+          ? competitors.find((comp) => {
+              const lowerTitle = `${c.title} ${c.relatedEntities.join(' ')}`.toLowerCase();
+              return (
+                lowerTitle.includes(comp.name.toLowerCase()) ||
+                comp.aliases.some((a) => a.length >= 2 && lowerTitle.includes(a.toLowerCase()))
+              );
+            })
+          : null;
+
+        if (matchedComp) {
+          const detected = detectCompetitorEventType(`${c.title} ${c.rationale}`);
+          competitorEvents.push({
+            entity: 'competitor_event',
+            id: deterministicId('cevt', ctx.job.tenantId, matchedComp.competitorId, 'amie', c.clusterId),
+            competitorId: matchedComp.competitorId,
+            eventType: detected.eventType,
+            summary: sanitizeUntrustedText(annotatedSummary, 1500),
+            occurredAt: refs.length
+              ? (amieResult.mirroredEvidenceById.get(c.evidenceIds[0]!)?.publishedAt ?? amieObservedAt)
+              : amieObservedAt,
+            materiality: c.significance,
+            implementation: EVIDENCE_CLASSIFICATION_IMPL,
+            evidence: fallbackRefs,
+          });
+          continue;
+        }
+
+        const sigCat: MarketSignalDraft['category'] =
+          c.area === 'risk'
+            ? (/\b(interest rate|inflation|gdp|bank of england|recession)\b/i.test(c.title) ? 'economic' : 'regulatory')
+            : c.suggestedKind === 'opportunity'
+              ? 'opportunity'
+              : 'industry';
+
+        marketSignals.push({
+          entity: 'market_signal',
+          id: deterministicId('sig', ctx.job.tenantId, 'amie', c.clusterId),
+          category: sigCat,
+          title: sanitizeUntrustedText(c.title, 280),
+          summary: annotatedSummary,
+          relevance: Math.min(1, Math.max(0, c.geminiScore)),
+          region: 'GB',
+          observedAt: refs.length
+            ? (amieResult.mirroredEvidenceById.get(c.evidenceIds[0]!)?.publishedAt ?? amieObservedAt)
+            : amieObservedAt,
+          implementation: EVIDENCE_CLASSIFICATION_IMPL,
+          evidence: fallbackRefs,
+        });
+      }
+
       for (const ev of evidenceItems) {
         if (ctx.signal.aborted) {
           return { status: 'failed', error: { code: 'aborted', message: 'Evidence classification aborted', retryable: true } };
+        }
+        if (amieHandledEvidenceIds.has(ev.id)) {
+          continue;
         }
 
         const ref: EvidenceRef[] = [{ kind: 'external_evidence', id: ev.id, revision: ev.revision }];
@@ -228,7 +480,13 @@ export function createEvidenceClassificationWorker(
         }
 
         const combinedText = `${ev.title} ${ev.classification?.summary ?? ''} ${snapshotText}`.trim();
-        const relevance = computeRelevance(combinedText, profile);
+        const relevance = computeRelevance(combinedText, profile, {
+          knowledge,
+          competitors,
+          weights,
+          publisher: ev.sourceId,
+          category: ev.category,
+        });
 
         if (!ev.classification) {
           updatedEvidence.push({
@@ -368,6 +626,21 @@ export function createEvidenceClassificationWorker(
                 })),
                 signal: ctx.signal,
               });
+              const hasUsage =
+                typeof resp.inputTokens === 'number' &&
+                Number.isFinite(resp.inputTokens) &&
+                typeof resp.outputTokens === 'number' &&
+                Number.isFinite(resp.outputTokens);
+              await ctx.budget.commit(
+                key,
+                hasUsage
+                  ? {
+                      actualCostMinor: ctx.budget.estimate(profileCfg.profileId, resp.inputTokens, resp.outputTokens),
+                      inputTokens: resp.inputTokens,
+                      outputTokens: resp.outputTokens,
+                    }
+                  : { actualCostMinor: est },
+              );
               const byId = new Map(resp.classifications.map((c) => [c.id, c]));
               for (const item of updatedEvidence) {
                 const enriched = byId.get(item.id);
@@ -379,11 +652,6 @@ export function createEvidenceClassificationWorker(
                   };
                 }
               }
-              await ctx.budget.commit(key, {
-                actualCostMinor: ctx.budget.estimate(profileCfg.profileId, resp.inputTokens, resp.outputTokens),
-                inputTokens: resp.inputTokens,
-                outputTokens: resp.outputTokens,
-              });
             } catch {
               if (certainlyDidNotRun) await ctx.budget.release(key);
               else await ctx.budget.markAmbiguous(key);

@@ -6,16 +6,19 @@
  *
  * OWNER: Gemini
  */
+import type { AmieAlert } from '../../contracts/src/amie.js';
 import type { EvidenceRef, ImplementationRef } from '../../contracts/src/common.js';
 import type {
   BusinessObjective,
   DepartmentSummary,
+  ExternalEvidence,
   KpiDefinition,
   KpiObservation,
   MarketSignal,
 } from '../../contracts/src/entities.js';
 import { deterministicId } from '../../services/shared/hash.js';
 import type { IntelligenceWorker, JobOutput, WorkerContext } from '../interfaces/index.js';
+import { classifyAmieClusters } from './amie-classifier.js';
 
 export const PERFORMANCE_ANALYSIS_IMPL: ImplementationRef = {
   kind: 'production',
@@ -61,20 +64,22 @@ export const performanceAnalysisWorker: IntelligenceWorker<'performance_analysis
 
   async run(ctx: WorkerContext) {
     const nowIso = ctx.now().toISOString();
-    const [kpiDefs, observations, signals, competitorEvents, objectives, summaries] = await Promise.all([
+    const [kpiDefs, observations, signals, competitorEvents, objectives, summaries, amieAlerts, amieResult] = await Promise.all([
       ctx.records.list<KpiDefinition>('kpi_definitions', { limit: 200 }).then((r) => r.items),
       ctx.records.list<KpiObservation>('kpi_observations', { limit: 1000 }).then((r) => r.items),
       ctx.records.list<MarketSignal>('market_signals', { limit: 500 }).then((r) => r.items),
       ctx.records.list<CompetitorEventRow>('competitor_events', { limit: 500 }).then((r) => r.items),
       ctx.records.list<BusinessObjective>('business_objectives', { limit: 200 }).then((r) => r.items),
       ctx.records.list<DepartmentSummary>('department_summaries', { limit: 200 }).then((r) => r.items),
+      ctx.records.list<AmieAlert>('amie_alerts', { limit: 200 }).then((r) => r.items),
+      classifyAmieClusters(ctx, { runLlm: false }),
     ]);
 
-    if (!observations.length && !signals.length && !competitorEvents.length) {
+    if (!observations.length && !signals.length && !competitorEvents.length && !amieResult.classifications.length) {
       return {
         status: 'insufficient_data',
         output: null,
-        reason: 'No KPI observations, market signals or competitor events available at cutoff',
+        reason: 'No KPI observations, market signals, competitor events or AMIE findings available at cutoff',
       };
     }
 
@@ -300,6 +305,78 @@ export const performanceAnalysisWorker: IntelligenceWorker<'performance_analysis
           detectedAt: nowIso,
           implementation: PERFORMANCE_ANALYSIS_IMPL,
           evidence: [{ kind: 'department_summary', id: sub.id, revision: sub.revision }],
+        });
+      }
+    }
+
+    // 6. AMIE intelligence clusters -> strategic risks, opportunities & material changes
+    const alertByClusterId = new Map(amieAlerts.map((a) => [a.clusterId, a]));
+    for (const c of amieResult.classifications) {
+      if (c.significance === 'low') continue;
+
+      const evRefs: EvidenceRef[] = c.evidenceIds
+        .map((id) => amieResult.mirroredEvidenceById.get(id))
+        .filter((ev): ev is ExternalEvidence => Boolean(ev))
+        .slice(0, 20)
+        .map((ev) => ({ kind: 'external_evidence', id: ev.id, revision: ev.revision }));
+
+      if (!evRefs.length) continue;
+
+      const claimPrefix =
+        c.claimTypeChecked === 'speculation'
+          ? 'Unverified speculation — '
+          : c.claimTypeChecked === 'opinion'
+            ? 'Commentary/opinion — '
+            : c.claimTypeChecked === 'prediction'
+              ? 'Forecast/prediction — '
+              : c.claimTypeChecked === 'reported_claim'
+                ? 'Reported claim — '
+                : '';
+
+      const objText = c.affectedObjectiveIds.length
+        ? ` Potentially affects objective(s): ${c.affectedObjectiveIds.join(', ')}.`
+        : '';
+      const provenance = ` [${c.method}; ${c.rulesMethod}=${c.rulesScore.toFixed(2)}; sources=${c.independentSources}]`;
+
+      if (c.suggestedKind === 'risk' || (c.suggestedKind === 'competitor_event' && c.significance === 'high')) {
+        const riskId = deterministicId('risk', ctx.job.tenantId, ctx.job.periodKey, 'amie', c.clusterId);
+        risks.push({
+          entity: 'business_risk',
+          id: riskId,
+          title: `${c.area === 'competitor' ? 'Competitive' : 'External'} risk: ${c.title}`.slice(0, 300),
+          description: `${claimPrefix}${c.rationale}${objText}${provenance}`.slice(0, 4000),
+          category: c.area === 'competitor' ? 'competitive' : 'amie_risk',
+          likelihood: c.claimTypeChecked === 'speculation' ? 'low' : c.independentSources >= 2 ? 'medium' : 'low',
+          impact: c.significance === 'high' ? 'high' : 'medium',
+          horizon: 'quarter',
+          status: 'monitoring',
+          detectedAt: nowIso,
+          implementation: PERFORMANCE_ANALYSIS_IMPL,
+          evidence: evRefs,
+        });
+
+        if (c.significance === 'high' && (c.independentSources >= 2 || alertByClusterId.has(c.clusterId))) {
+          materialChanges.push({
+            kind: c.area === 'competitor' ? 'competitor' : 'market',
+            recordIds: [...evRefs.map((e) => e.id).slice(0, 5), riskId],
+            headline: `AMIE high-significance development: ${c.title}`.slice(0, 240),
+          });
+        }
+      } else if (c.suggestedKind === 'opportunity') {
+        const oppId = deterministicId('opp', ctx.job.tenantId, ctx.job.periodKey, 'amie', c.clusterId);
+        opportunities.push({
+          entity: 'business_opportunity',
+          id: oppId,
+          title: `Market opportunity: ${c.title}`.slice(0, 300),
+          description: `${claimPrefix}${c.rationale}${objText}${provenance}`.slice(0, 4000),
+          category: 'amie_opportunity',
+          likelihood: c.claimTypeChecked === 'speculation' ? 'low' : c.independentSources >= 2 ? 'medium' : 'low',
+          impact: c.significance === 'high' ? 'high' : 'medium',
+          horizon: 'quarter',
+          status: 'open',
+          detectedAt: nowIso,
+          implementation: PERFORMANCE_ANALYSIS_IMPL,
+          evidence: evRefs,
         });
       }
     }

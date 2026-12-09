@@ -8,7 +8,14 @@ import type { EntityTable } from '../../contracts/src/entities.js';
 import type { WorkerJob } from '../../contracts/src/intelligence.js';
 import { sha256 } from '../../services/shared/hash.js';
 import type { WorkerContext } from '../interfaces/index.js';
-import { adaptiveLearningWorker } from '../learning/index.js';
+import {
+  adaptiveLearningWorker,
+  computeBusinessRelevanceWeights,
+  decodeWeightsLearningRecord,
+  loadBusinessRelevanceWeights,
+  scoreWithBusinessWeights,
+  WEIGHTS_SUBJECT,
+} from '../learning/index.js';
 
 const TENANT = '00000000-0000-4000-8000-00000000a1b1';
 
@@ -96,5 +103,58 @@ describe('adaptive_learning worker', () => {
     expect(overall.evidence).toHaveLength(2);
     // Confidence is sample-size calibrated (2 / (2 + 4) <= 0.34), never overclaiming
     expect(overall.confidence).toBeLessThanOrEqual(0.4);
+  });
+
+  it('learns per-business relevance weights from feedback signals and confirmed competitors (G5)', async () => {
+    const weights = computeBusinessRelevanceWeights({
+      confirmedCompetitors: [{ name: 'Acme Agents', aliases: ['AcmeAI'] }],
+      feedbackSignals: [
+        { kind: 'suggestion_accepted', terms: ['automation', 'agents'], category: 'industry' },
+        { kind: 'suggestion_dismissed', terms: ['crypto'], category: 'consumer' },
+        { kind: 'news_opened', title: 'UK SME AI adoption surges', publisher: 'UKTN', category: 'industry' },
+        { kind: 'news_not_relevant', title: 'Celebrity lifestyle trends', publisher: 'Tabloid', category: 'consumer' },
+      ],
+      nowIso: '2026-12-08T23:00:00.000Z',
+    });
+
+    expect(weights.confirmedCompetitorNames).toContain('Acme Agents');
+    expect(weights.termWeights.automation).toBeGreaterThan(0);
+    expect(weights.termWeights.crypto).toBeLessThan(0);
+    expect(weights.publisherWeights.uktn).toBeGreaterThan(0);
+    expect(weights.publisherWeights.tabloid).toBeLessThan(0);
+
+    const positiveScore = scoreWithBusinessWeights(weights, {
+      text: 'Acme Agents announces UK SME automation rollout',
+      publisher: 'UKTN',
+      category: 'industry',
+    });
+    const negativeScore = scoreWithBusinessWeights(weights, {
+      text: 'Celebrity crypto lifestyle update',
+      publisher: 'Tabloid',
+      category: 'consumer',
+    });
+    expect(positiveScore).toBeGreaterThan(negativeScore);
+
+    // Persists through adaptive_learning and reloads via WorkerContext
+    const res = await adaptiveLearningWorker.run(
+      makeContext({
+        competitor_registry: [
+          { id: 'comp_1', competitorId: 'comp_1', name: 'Acme Agents', aliases: ['AcmeAI'], status: 'watching' },
+        ],
+      }),
+    );
+    expect(res.status).toBe('succeeded');
+    if (res.status !== 'succeeded') return;
+    const weightsRecord = res.output.learningRecords.find((r) => r.subject === WEIGHTS_SUBJECT);
+    expect(weightsRecord).toBeDefined();
+    const decoded = decodeWeightsLearningRecord(String(weightsRecord!.lesson));
+    expect(decoded?.confirmedCompetitorNames).toContain('Acme Agents');
+
+    const loaded = await loadBusinessRelevanceWeights(
+      makeContext({
+        business_learning_records: [weightsRecord as Record<string, unknown>],
+      }),
+    );
+    expect(loaded.confirmedCompetitorNames).toContain('Acme Agents');
   });
 });

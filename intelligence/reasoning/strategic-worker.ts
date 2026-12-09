@@ -21,6 +21,7 @@ import type { IntelligenceWorker, JobOutput, WorkerContext } from '../interfaces
 import type { FrozenEvidencePackPayload } from './evidence-pack-worker.js';
 import { buildStrategicSystemPrompt, buildStrategicUserPrompt, parseStrategicLlmOutput } from './prompt.js';
 import { HttpVertexAnthropicClient, VertexCallError, type VertexAnthropicClient } from './vertex-anthropic.js';
+import { HttpVertexGeminiClient, type VertexGeminiClient } from './vertex-gemini.js';
 
 export const STRATEGIC_REASONING_IMPL: ImplementationRef = {
   kind: 'production',
@@ -35,6 +36,7 @@ type StrategicRecommendationDraft = Omit<
 
 export interface StrategicReasoningDeps {
   anthropicClient?: VertexAnthropicClient;
+  geminiClient?: VertexGeminiClient;
   gcpProjectId?: string;
 }
 
@@ -162,21 +164,65 @@ function synthesizeFromPack(input: {
     }
   }
 
+  const mirroredEvById = new Map(pack.externalEvidence.map((e) => [e.id, e]));
+  const amieIntelByCluster = new Map<string, NonNullable<FrozenEvidencePackPayload['amie']>['intelligence']>();
+  for (const item of pack.amie?.intelligence ?? []) {
+    const list = amieIntelByCluster.get(item.clusterId) ?? [];
+    list.push(item);
+    amieIntelByCluster.set(item.clusterId, list);
+  }
+  const amieClusterRefs = (clusterId: string): EvidenceRef[] => {
+    const members = amieIntelByCluster.get(clusterId) ?? [];
+    return members
+      .map((m) => mirroredEvById.get(m.evidenceId))
+      .filter((ev): ev is NonNullable<typeof ev> => Boolean(ev))
+      .slice(0, 10)
+      .map((ev) => ({ kind: 'external_evidence', id: ev.id, revision: ev.revision }));
+  };
+
+  const VALID_MANIFEST_KINDS = new Set([
+    'kpi_observation',
+    'external_evidence',
+    'department_summary',
+    'recommendation_outcome',
+    'forecast_prediction',
+    'business_risk',
+    'business_opportunity',
+    'market_signal',
+    'competitor_event',
+    'brand_observation',
+    'business_learning_record',
+  ]);
+
   const competitorComparison: ReportContent['competitorComparison'] = [];
+  const citedCompEvIds = new Set<string>();
   for (const ce of pack.competitorEvents.slice(0, 10)) {
     const evRefs = (ce.evidence as EvidenceRef[] | undefined)?.filter((e) => e.kind === 'external_evidence') ?? [];
     if (evRefs.length) {
+      for (const e of evRefs) citedCompEvIds.add(e.id);
       competitorComparison.push({
         text: `Competitor ${String(ce.competitorId)}: ${String(ce.summary)}`,
         evidence: evRefs,
       });
     }
   }
+  for (const cluster of (pack.amie?.clusters ?? []).filter((c) => c.area === 'competitor').slice(0, 10)) {
+    const evRefs = amieClusterRefs(cluster.id);
+    if (!evRefs.length || evRefs.every((e) => citedCompEvIds.has(e.id))) continue;
+    const members = amieIntelByCluster.get(cluster.id) ?? [];
+    const hasSpeculation = members.some((m) => m.claimType === 'speculation' || m.claimType === 'opinion');
+    const sourceNote = cluster.independentSources >= 2 ? ` across ${cluster.independentSources} independent publishers` : '';
+    const qualifier = hasSpeculation ? 'Unconfirmed competitor commentary: ' : 'Competitor development: ';
+    competitorComparison.push({
+      text: `${qualifier}${cluster.title}${sourceNote} (${cluster.relatedEntities.join(', ') || 'watched competitor'}).`,
+      evidence: evRefs,
+    });
+  }
 
   const threats: ReportContent['threats'] = [];
   for (const r of pack.businessRisks.slice(0, 10)) {
     const evRefs = ((r.evidence as EvidenceRef[] | undefined) ?? []).filter(
-      (e) => ['kpi_observation', 'external_evidence', 'department_summary', 'recommendation_outcome', 'forecast_prediction'].includes(e.kind),
+      (e) => VALID_MANIFEST_KINDS.has(e.kind),
     );
     threats.push({
       text: `${String(r.title)}: ${String(r.description)}`,
@@ -187,7 +233,7 @@ function synthesizeFromPack(input: {
   const opportunities: ReportContent['opportunities'] = [];
   for (const op of pack.businessOpportunities.slice(0, 10)) {
     const evRefs = ((op.evidence as EvidenceRef[] | undefined) ?? []).filter(
-      (e) => ['kpi_observation', 'external_evidence', 'department_summary', 'recommendation_outcome', 'forecast_prediction'].includes(e.kind),
+      (e) => VALID_MANIFEST_KINDS.has(e.kind),
     );
     opportunities.push({
       text: `${String(op.title)}: ${String(op.description)}`,
@@ -195,10 +241,25 @@ function synthesizeFromPack(input: {
     });
   }
   for (const sig of pack.marketSignals.filter((s) => s.relevance >= 0.5).slice(0, 5)) {
-    const evRefs = sig.evidence.filter((e) => e.kind === 'external_evidence');
+    const evRefs = sig.evidence.filter((e) => VALID_MANIFEST_KINDS.has(e.kind));
     opportunities.push({
       text: `Market signal (${sig.category}): ${sig.title}.`,
       evidence: evRefs.length ? evRefs : [packRef],
+    });
+  }
+
+  const newMarkets: ReportContent['newMarkets'] = [];
+  for (const cluster of (pack.amie?.clusters ?? [])
+    .filter((c) => ['market', 'technology', 'open_source'].includes(c.area) && (c.topScore >= 0.45 || c.independentSources >= 2))
+    .slice(0, 8)) {
+    const evRefs = amieClusterRefs(cluster.id);
+    if (!evRefs.length) continue;
+    const members = amieIntelByCluster.get(cluster.id) ?? [];
+    const hasSpeculation = members.some((m) => m.claimType === 'speculation' || m.claimType === 'opinion');
+    const qualifier = hasSpeculation ? 'Speculative/commentary signal — ' : '';
+    newMarkets.push({
+      text: `${qualifier}AMIE ${cluster.area} development: ${cluster.title} (${cluster.independentSources} independent publisher(s), AMIE rules score ${cluster.topScore.toFixed(2)}).`,
+      evidence: evRefs,
     });
   }
 
@@ -358,7 +419,7 @@ function synthesizeFromPack(input: {
       opportunities: opportunities.slice(0, 50),
       nextMonthOutlook: nextMonthOutlook.slice(0, 50),
       adaptations: adaptations.slice(0, 50),
-      newMarkets: [],
+      newMarkets: newMarkets.slice(0, 50),
       strategicChanges: [],
       previousRecommendationReview: previousRecommendationReview.slice(0, 50),
       recommendationIds: recommendations.map((r) => r.recommendationId),
@@ -435,7 +496,7 @@ export function createStrategicReasoningWorker(
       let content: ReportContent;
       let recommendations: StrategicRecommendationDraft[];
 
-      if (profile.provider === 'vertex-anthropic') {
+      if (profile.provider === 'vertex-anthropic' || profile.provider === 'vertex-gemini') {
         const projectId = deps.gcpProjectId ?? process.env.ABMD_GCP_PROJECT_ID ?? '';
         if (!projectId) {
           await ctx.budget.release(idempotencyKey);
@@ -443,13 +504,12 @@ export function createStrategicReasoningWorker(
             status: 'failed',
             error: {
               code: 'gcp_project_unconfigured',
-              message: 'ABMD_GCP_PROJECT_ID is required for Vertex AI Anthropic calls',
+              message: `ABMD_GCP_PROJECT_ID is required for ${profile.provider} calls`,
               retryable: false,
             },
           };
         }
 
-        const client = deps.anthropicClient ?? new HttpVertexAnthropicClient();
         const system = buildStrategicSystemPrompt();
         const userPrompt = buildStrategicUserPrompt({
           packId: packRecord.id,
@@ -459,22 +519,62 @@ export function createStrategicReasoningWorker(
           correctionRequirements,
         });
 
+        let rawResponseText: string;
         try {
-          const resp = await client.generate({
-            profile,
-            projectId,
-            system,
-            userPrompt,
-            signal: ctx.signal,
-          });
-          const actualCost = ctx.budget.estimate(profile.profileId, resp.inputTokens, resp.outputTokens);
-          await ctx.budget.commit(idempotencyKey, {
-            actualCostMinor: actualCost,
-            inputTokens: resp.inputTokens,
-            outputTokens: resp.outputTokens,
-          });
+          const resp = profile.provider === 'vertex-anthropic'
+            ? await (deps.anthropicClient ?? new HttpVertexAnthropicClient()).generate({
+                profile,
+                projectId,
+                system,
+                userPrompt,
+                signal: ctx.signal,
+              })
+            : await (deps.geminiClient ?? new HttpVertexGeminiClient()).generate({
+                profile,
+                projectId,
+                system,
+                userPrompt,
+                responseMimeType: 'application/json',
+                signal: ctx.signal,
+              });
 
-          const parsed = parseStrategicLlmOutput(resp.text);
+          rawResponseText = resp.text;
+          if (!resp.usageReported || resp.inputTokens === null || resp.outputTokens === null) {
+            ctx.log.warn('Model response omitted usage metadata; committing reserved estimate', {
+              profileId: profile.profileId,
+              idempotencyKey,
+            });
+            await ctx.budget.commit(idempotencyKey, { actualCostMinor: estimatedCost });
+          } else {
+            const actualCost = ctx.budget.estimate(profile.profileId, resp.inputTokens, resp.outputTokens);
+            await ctx.budget.commit(idempotencyKey, {
+              actualCostMinor: actualCost,
+              inputTokens: resp.inputTokens,
+              outputTokens: resp.outputTokens,
+            });
+          }
+        } catch (err) {
+          if (err instanceof VertexCallError && err.certainlyDidNotRun) {
+            await ctx.budget.release(idempotencyKey);
+            return {
+              status: 'failed',
+              error: { code: err.code, message: err.message, retryable: false },
+            };
+          }
+          await ctx.budget.markAmbiguous(idempotencyKey);
+          return {
+            status: 'failed',
+            error: {
+              code: err instanceof VertexCallError ? err.code : 'vertex_call_ambiguous',
+              message: err instanceof Error ? err.message : 'Vertex AI call failed ambiguously',
+              retryable: false,
+            },
+          };
+        }
+
+        // Parse after budget commit so invalid output never attempts markAmbiguous on a committed reservation.
+        try {
+          const parsed = parseStrategicLlmOutput(rawResponseText);
           const builtRecs: StrategicRecommendationDraft[] = parsed.recommendations.slice(0, 50).map((r, idx) => {
             const recId = deterministicId('rec', reportId, reportVersion, idx + 1);
             return {
@@ -506,19 +606,11 @@ export function createStrategicReasoningWorker(
           };
           recommendations = builtRecs;
         } catch (err) {
-          if (err instanceof VertexCallError && err.certainlyDidNotRun) {
-            await ctx.budget.release(idempotencyKey);
-            return {
-              status: 'failed',
-              error: { code: err.code, message: err.message, retryable: false },
-            };
-          }
-          await ctx.budget.markAmbiguous(idempotencyKey);
           return {
             status: 'failed',
             error: {
-              code: err instanceof VertexCallError ? err.code : 'vertex_call_ambiguous',
-              message: err instanceof Error ? err.message : 'Vertex AI call failed ambiguously',
+              code: 'invalid_model_output',
+              message: err instanceof Error ? err.message : 'Model returned invalid report JSON',
               retryable: false,
             },
           };
@@ -535,11 +627,8 @@ export function createStrategicReasoningWorker(
         });
         content = synth.content;
         recommendations = synth.recommendations;
-        await ctx.budget.commit(idempotencyKey, {
-          actualCostMinor: ctx.budget.estimate(profile.profileId, 150_000, 15_000),
-          inputTokens: 150_000,
-          outputTokens: 15_000,
-        });
+        // Commit actual usage (zero tokens invoked on deterministic mock path).
+        await ctx.budget.commit(idempotencyKey, { actualCostMinor: estimatedCost });
       }
 
       const report: Omit<

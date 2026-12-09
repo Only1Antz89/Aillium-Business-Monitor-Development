@@ -19,8 +19,9 @@ export interface VertexAnthropicRequest {
 
 export interface VertexAnthropicResponse {
   text: string;
-  inputTokens: number;
-  outputTokens: number;
+  usageReported: boolean;
+  inputTokens: number | null;
+  outputTokens: number | null;
   stopReason: string | null;
 }
 
@@ -131,10 +132,15 @@ export class HttpVertexAnthropicClient implements VertexAnthropicClient {
       .map((c) => c.text!)
       .join('\n');
 
+    const hasInput = typeof json.usage?.input_tokens === 'number' && Number.isFinite(json.usage.input_tokens);
+    const hasOutput = typeof json.usage?.output_tokens === 'number' && Number.isFinite(json.usage.output_tokens);
+    const usageReported = hasInput && hasOutput;
+
     return {
       text,
-      inputTokens: json.usage?.input_tokens ?? 0,
-      outputTokens: json.usage?.output_tokens ?? 0,
+      usageReported,
+      inputTokens: usageReported ? json.usage!.input_tokens! : null,
+      outputTokens: usageReported ? json.usage!.output_tokens! : null,
       stopReason: json.stop_reason ?? null,
     };
   }

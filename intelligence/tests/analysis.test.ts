@@ -4,16 +4,25 @@
  * OWNER: Gemini
  */
 import { describe, expect, it } from 'vitest';
-import type { EntityTable } from '../../contracts/src/entities.js';
+import type { ModelProfile } from '../../contracts/src/config.js';
+import type { CompanyKnowledge, EntityTable } from '../../contracts/src/entities.js';
 import type { JobType, WorkerJob } from '../../contracts/src/intelligence.js';
 import { sha256 } from '../../services/shared/hash.js';
-import { createEvidenceClassificationWorker, performanceAnalysisWorker } from '../analysis/index.js';
+import {
+  computeRelevance,
+  createEvidenceClassificationWorker,
+  generateProfileSuggestions,
+  performanceAnalysisWorker,
+} from '../analysis/index.js';
 import type { WorkerContext } from '../interfaces/index.js';
+import type { VertexGeminiClient } from '../reasoning/index.js';
 
 const TENANT = '00000000-0000-4000-8000-00000000a1b1';
 
 function makeContext(opts: {
   jobType: JobType;
+  paidModelsAllowed?: boolean;
+  profiles?: ModelProfile[];
   records?: Partial<Record<EntityTable, Array<Record<string, unknown>>>>;
   objects?: Record<string, string>;
 }): WorkerContext {
@@ -21,6 +30,7 @@ function makeContext(opts: {
     Object.entries(opts.objects ?? {}).map(([k, v]) => [k, Buffer.from(v)]),
   );
   const store = opts.records ?? {};
+  const profiles = opts.profiles ?? [];
   const nowDate = new Date('2026-12-07T06:00:00.000Z');
   const job: WorkerJob = {
     jobId: 'job_analysis_1',
@@ -31,7 +41,7 @@ function makeContext(opts: {
     dataCutoffAt: nowDate.toISOString(),
     attempt: 1,
     deadlineAt: new Date(nowDate.getTime() + 60_000).toISOString(),
-    paidModelsAllowed: false,
+    paidModelsAllowed: opts.paidModelsAllowed ?? false,
     params: {},
   };
   return {
@@ -72,14 +82,22 @@ function makeContext(opts: {
       commit: async () => {},
       release: async () => {},
       markAmbiguous: async () => {},
-      estimate: () => 0,
+      estimate: (_id, i, o) => {
+        const p = profiles.find((x) => x.profileId === _id);
+        if (!p) return 0;
+        return Math.ceil((i * p.pricing.inputPerMillionMinor + o * p.pricing.outputPerMillionMinor) / 1_000_000);
+      },
     },
     models: {
-      profileFor: () => {
-        throw new Error('none');
+      profileFor: (purpose) => {
+        const p = profiles.find((x) => x.purpose === purpose && x.enabled);
+        if (!p) throw new Error('none');
+        return p;
       },
-      assertCallable: () => {
-        throw new Error('none');
+      assertCallable: (id) => {
+        const p = profiles.find((x) => x.profileId === id && x.enabled);
+        if (!p) throw new Error('disabled');
+        return p;
       },
     },
     secrets: { get: async () => '' },
@@ -258,5 +276,120 @@ describe('performance_analysis worker', () => {
   it('returns insufficient_data when no records are present', async () => {
     const res = await performanceAnalysisWorker.run(makeContext({ jobType: 'performance_analysis', records: {} }));
     expect(res.status).toBe('insufficient_data');
+  });
+});
+
+describe('Company Knowledge relevance (G4) & profile suggestions (G3)', () => {
+  const sampleKnowledge: CompanyKnowledge = {
+    tenantId: TENANT,
+    id: TENANT,
+    revision: 1,
+    schemaVersion: '1.0.0',
+    dataOrigin: 'fixture',
+    recordedAt: '2026-12-08T20:00:00.000Z',
+    recordedBy: 'ingest',
+    supersedesRevision: null,
+    changeReason: null,
+    entity: 'company_knowledge',
+    businessId: TENANT,
+    sourceRevision: 'hash-0001',
+    businessName: 'IntAillium',
+    sections: {
+      overview: 'IntAillium builds AI operating systems and AI agents for UK small businesses.',
+      productsAndServices: '- AI operating systems: unified automation layer\n- Agents & assistants: AI teammates for SME workflows',
+      customers: 'Ambitious UK small businesses and SME teams seeking operational capacity.',
+      brandAndVoice: 'Direct technical British English.',
+      keyFacts: 'London, United Kingdom',
+    },
+    updatedInAilliumOsAt: '2026-12-08T20:00:00.000Z',
+  };
+
+  it('Company Knowledge alone scores an AI-agents-for-SMEs article above a generic article (G4)', () => {
+    const agentsArticle = 'How UK SMEs are adopting AI agents and operating systems to automate workflows and boost team capacity.';
+    const genericArticle = 'Global wheat harvest yields rose slightly in October amid mild weather across inland farms.';
+
+    const agentsScore = computeRelevance(agentsArticle, null, { knowledge: sampleKnowledge });
+    const genericScore = computeRelevance(genericArticle, null, { knowledge: sampleKnowledge });
+
+    expect(agentsScore).toBeGreaterThan(genericScore);
+    expect(agentsScore).toBeGreaterThanOrEqual(0.55);
+    expect(genericScore).toBeLessThanOrEqual(0.25);
+  });
+
+  it('produces low-confidence UK SIC 2007 quotes and zero competitors when paid models are off (G3)', async () => {
+    const ctx = makeContext({
+      jobType: 'evidence_classification',
+      paidModelsAllowed: false,
+      records: { company_knowledge: [sampleKnowledge as unknown as Record<string, unknown>] },
+    });
+    const out = await generateProfileSuggestions(ctx);
+    expect(out.mode).toBe('deterministic_low_confidence');
+    expect(out.competitorSuggestions).toEqual([]);
+    expect(out.sectorSuggestions.some((s) => s.sicCode === '62012')).toBe(true);
+    expect(out.sectorSuggestions.every((s) => s.confidence <= 0.4 && s.supportingQuote.length > 0)).toBe(true);
+    expect(out.growthAngles.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('uses Gemini Hydrogen when paid models are allowed and filters ungrounded competitor inventions (G3)', async () => {
+    const hydrogen: ModelProfile = {
+      profileId: 'gemini-daily',
+      purpose: 'daily_classification',
+      provider: 'vertex-gemini',
+      modelId: 'gemini-4-hydrogen',
+      endpointLocation: 'eu',
+      requiredLocation: 'eu',
+      reasoningEffort: 'medium',
+      effortSupport: 'verified',
+      maxInputTokens: 200_000,
+      maxOutputTokens: 8_000,
+      perExecutionBudgetMinor: 50,
+      monthlyBudgetMinor: 1000,
+      retry: { maxAttempts: 1, backoffSeconds: 30 },
+      enabled: true,
+      paid: true,
+      budgetApprovedBy: 'Antz',
+      allowMaxEffort: false,
+      fallback: { policy: 'none', profileIds: [] },
+      pricing: { inputPerMillionMinor: 132, outputPerMillionMinor: 660, verifiedAt: '2026-12-08T23:30:00.000Z' },
+    };
+    const mockGemini: VertexGeminiClient = {
+      async generate() {
+        return {
+          text: JSON.stringify({
+            sectorSuggestions: [
+              { sicCode: '62012', sicLabel: 'Business and domestic software development', confidence: 0.9, supportingQuote: 'IntAillium builds AI operating systems and AI agents for UK small businesses.' },
+            ],
+            competitorSuggestions: [
+              { name: 'AgentCo UK', website: 'https://agentco.co.uk', rationale: 'Named in UK SME automation report', evidenceId: 'ev_market_1' },
+              { name: 'InventedCorp', website: 'https://invented.example', rationale: 'Not in evidence or knowledge', evidenceId: null },
+            ],
+            growthAngles: [
+              { angle: 'Target UK SME operations teams needing automated workflow assistants.', basis: 'Customers section of Company Knowledge', evidenceId: null },
+            ],
+          }),
+          usageReported: true,
+          inputTokens: 1200,
+          outputTokens: 400,
+          finishReason: 'STOP',
+        };
+      },
+    };
+    const ctx = makeContext({
+      jobType: 'evidence_classification',
+      paidModelsAllowed: true,
+      profiles: [hydrogen],
+      records: {
+        company_knowledge: [sampleKnowledge as unknown as Record<string, unknown>],
+        external_evidence: [
+          { id: 'ev_market_1', title: 'AgentCo UK launches SME automation platform', url: 'https://uktn.example/agentco', retrievedAt: '2026-12-08T04:00:00.000Z', classification: { labels: ['industry'], relevance: 0.8, summary: 'AgentCo UK offers AI agents to UK SMEs.' } },
+        ],
+      },
+    });
+    const out = await generateProfileSuggestions(ctx, { geminiClient: mockGemini, gcpProjectId: 'aillium-abmd-dev' });
+    expect(out.mode).toBe('ai');
+    expect(out.sectorSuggestions[0]!.sicCode).toBe('62012');
+    expect(out.competitorSuggestions).toHaveLength(1);
+    expect(out.competitorSuggestions[0]!.name).toBe('AgentCo UK');
+    expect(out.growthAngles).toHaveLength(1);
   });
 });

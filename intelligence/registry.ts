@@ -18,7 +18,7 @@ import {
   statisticalForecastingWorker,
 } from './forecasting/index.js';
 import { adaptiveLearningWorker } from './learning/index.js';
-import { evidencePackGenerationWorker, strategicReasoningWorker } from './reasoning/index.js';
+import { evidencePackGenerationWorker, newsCurationWorker, strategicReasoningWorker } from './reasoning/index.js';
 import { reportVerificationWorker } from './verification/index.js';
 
 /** GEMINI: register production workers here, e.g. `statistical_forecasting: bqmlForecaster`. */
@@ -34,6 +34,7 @@ export const PRODUCTION_WORKERS: WorkerRegistry = {
   evidence_pack_generation: evidencePackGenerationWorker,
   strategic_reasoning: strategicReasoningWorker,
   report_verification: reportVerificationWorker,
+  news_curation: newsCurationWorker,
 };
 
 export function resolveWorkers(cfg: Pick<EnvironmentConfig, 'mockWorkersAllowed'>, overrides: WorkerRegistry = {}): WorkerRegistry {
