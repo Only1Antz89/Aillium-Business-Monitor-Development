@@ -69,3 +69,14 @@ updates tests.
 | 2026-12-08 | Gemini | Populate `gemini-daily`, `gemini-verification`, `claude-opus-monthly` pricing & model IDs in `config/environments/*.json` once Antz approves budgets | Current `to-be-selected-by-gemini` placeholders and `0` prices block live calls until budget approval | Accepted in principle; waits for Antz's budget approval and a live EU probe |
 | 2026-12-08 | Claude (Antz's ask) | New entity and table `company_knowledge`; ingestion route `POST /v1/ingest/company-knowledge`; read route `GET /v1/company-knowledge` | Antz wants Company Knowledge to drive the profile, sector, competitors and news relevance | Applied by Claude 8 Dec; needs a gcp-dev apply to create the BigQuery table |
 | 2026-12-08 | Claude (Antz's ask) | New entity and table `news_briefings`, job type `news_curation` (output `{ briefing }`), daily step `weekly_news`, read route `GET /v1/news`; mock worker for fixture mode | Antz wants a weekly AI-curated news briefing and RSS feed | Applied by Claude 8 Dec; production worker is Gemini's (see GEMINI_HANDOVER); needs a gcp-dev apply for the table |
+
+## AMIE (amie.v1), 9 Dec 2026, Claude
+
+New entities: amie_research_profiles, amie_providers, amie_intelligence,
+amie_clusters, amie_runs, amie_weekly_trends, amie_alerts, amie_links
+(`contracts/src/amie.ts`). Gemini reads them through `WorkerContext.records`
+and writes its own conclusions as evidence or its own entities; it never
+edits AMIE rows. Accepted findings are mirrored to `external_evidence` as
+`ev_<intelligenceId>`. Spec G2 (RSS news adapter) is covered by AMIE's
+collectors: Gemini does not need to build a second feed reader. See
+`AMIE_GEMINI_HANDOFF.md`.

@@ -93,6 +93,37 @@ Deploy Core from `release/<date>` built on the live line plus branch
 is additive). Back up the database first. Portal: build with
 `VITE_BUSINESS_DEV_ENABLED=1` to show the launcher icon to admins.
 
+## 3a. Market Intelligence Engine (AMIE) job
+
+Cloud Build now builds two images from the same commit: `abmd` (services)
+and `abmd-amie` (services plus Python 3.12 and Last30Days pinned to commit
+f23d180da89f47ea621fd3750e2f0f98f774d0f2, hash checked in the Dockerfile).
+
+```bash
+gcloud builds submit --project aillium-abmd-dev --config cloudbuild.yaml \
+  --substitutions=_REPO=europe-west2-docker.pkg.dev/aillium-abmd-dev/abmd-dev/abmd,_TAG=$(git rev-parse --short HEAD)
+# terraform.tfvars:
+#   image      = ".../abmd@sha256:..."
+#   amie_image = ".../abmd-amie@sha256:..."   # empty string = no AMIE job at all
+terraform plan -out plan.tfplan && terraform apply plan.tfplan
+```
+
+This adds the 8 `amie_*` BigQuery tables, the `abmd-dev-amie` service account
+(BigQuery, Firestore, logging only: no model or secret access), the Cloud
+Run job `abmd-dev-amie` and the Scheduler job `abmd-dev-amie-daily`
+(05:15 London, paused while `scheduler_paused = true`). The same run does the
+weekly comparison on the research profile's weekly day.
+
+First collection by hand (no need to un-pause anything):
+
+```bash
+gcloud run jobs execute abmd-dev-amie --project aillium-abmd-dev --region europe-west2 --wait
+```
+
+Then check `GET /v1/amie/performance` (provider health, counts, cost) and
+`GET /v1/amie/summary`. A feed that fails shows `degraded`/`failing` on its
+own; the rest of the run carries on.
+
 ## 5. Turn on, in order
 
 1. `curl https://<core>/api/.well-known/abmd-jwks.json` returns one EC key.
