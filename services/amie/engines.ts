@@ -233,18 +233,28 @@ async function collectRss(providers: AmieProvider[], _profile: ResearchProfile, 
 
 // ── NVD ───────────────────────────────────────────────────────────────────
 
-const NvdResponse = z.object({
-  vulnerabilities: z.array(
-    z.object({
-      cve: z.object({
-        id: z.string(),
-        published: z.string().optional(),
-        descriptions: z.array(z.object({ lang: z.string(), value: z.string() })).optional(),
-        metrics: z.record(z.string(), z.array(z.object({ cvssData: z.object({ baseScore: z.number(), baseSeverity: z.string().optional() }).passthrough() }).passthrough())).optional(),
-      }).passthrough(),
-    }),
-  ),
+// NVD changes optional fields from time to time: read each CVE on its own and
+// skip the ones that do not parse, instead of failing the whole response.
+const NvdCve = z.object({
+  id: z.string().regex(/^CVE-\d{4}-\d{3,}$/),
+  published: z.string().optional(),
+  descriptions: z.array(z.object({ lang: z.string(), value: z.string() }).passthrough()).optional(),
+  metrics: z.record(z.string(), z.unknown()).optional(),
 }).passthrough();
+const NvdResponse = z.object({ vulnerabilities: z.array(z.unknown()) }).passthrough();
+
+/** Highest CVSS base score in any metric version NVD reports (v2, v3.x, v4). */
+export function nvdBaseScore(metrics: Record<string, unknown> | undefined): number | null {
+  let best: number | null = null;
+  for (const list of Object.values(metrics ?? {})) {
+    if (!Array.isArray(list)) continue;
+    for (const m of list) {
+      const score = (m as { cvssData?: { baseScore?: unknown } })?.cvssData?.baseScore;
+      if (typeof score === 'number' && Number.isFinite(score)) best = best === null ? score : Math.max(best, score);
+    }
+  }
+  return best;
+}
 
 async function collectNvd(providers: AmieProvider[], profile: ResearchProfile, deps: EngineDeps): Promise<EngineResult> {
   const p = providers[0];
@@ -257,24 +267,35 @@ async function collectNvd(providers: AmieProvider[], profile: ResearchProfile, d
   const deps_ = profile.dependencies.slice(0, p.apiLimits.requestsPerRun);
   for (const [i, dep] of deps_.entries()) {
     if (i > 0) await sleep(6500); // NVD: 5 requests per rolling 30 seconds without a key.
-    const url = `${p.target}?keywordSearch=${encodeURIComponent(dep)}&pubStartDate=${start.toISOString()}&pubEndDate=${end.toISOString()}&resultsPerPage=50`;
+    const nvdDate = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, '.000Z');
+    const url = `${p.target}?keywordSearch=${encodeURIComponent(dep)}&pubStartDate=${nvdDate(start)}&pubEndDate=${nvdDate(end)}&resultsPerPage=50`;
     try {
       const res = await safeFetchText(url, { allowedHosts: allowedHostsFor(p), fetchImpl: deps.fetchImpl, resolve: deps.resolve, accept: 'application/json' });
       if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
-      const data = NvdResponse.parse(JSON.parse(res.text));
-      for (const v of data.vulnerabilities) {
-        const metric = Object.values(v.cve.metrics ?? {})[0]?.[0]?.cvssData;
-        const desc = v.cve.descriptions?.find((d) => d.lang === 'en')?.value ?? '';
+      let json: unknown;
+      try {
+        json = JSON.parse(res.text);
+      } catch {
+        throw new Error(`Not JSON (starts ${JSON.stringify(res.text.slice(0, 40))})`);
+      }
+      const data = NvdResponse.safeParse(json);
+      if (!data.success) throw new Error(`Unexpected NVD shape: ${data.error.issues.map((x) => `${x.path.join('.')} ${x.message}`).join(', ').slice(0, 100)}`);
+      for (const raw of data.data.vulnerabilities) {
+        const parsed = NvdCve.safeParse((raw as { cve?: unknown })?.cve);
+        if (!parsed.success) continue;
+        const cve = parsed.data;
+        const score = nvdBaseScore(cve.metrics);
+        const desc = cve.descriptions?.find((d) => d.lang === 'en')?.value ?? '';
         findings.push({
           providerId: p.providerId,
-          url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cve.id)}`,
-          title: `${v.cve.id}${metric ? ` (CVSS ${metric.baseScore})` : ''}: ${dep}`,
+          url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve.id)}`,
+          title: `${cve.id}${score !== null ? ` (CVSS ${score})` : ''}: ${dep}`,
           text: desc,
           publisher: 'NIST NVD',
-          publishedAt: iso(v.cve.published ? `${v.cve.published.replace(/Z?$/, 'Z')}` : null),
+          publishedAt: iso(cve.published ? `${cve.published.replace(/Z?$/, 'Z')}` : null),
           engagement: null,
           topicId: null,
-          facts: { cveId: v.cve.id, dependency: dep, ...(metric ? { cvss: metric.baseScore } : {}) },
+          facts: { cveId: cve.id, dependency: dep, ...(score !== null ? { cvss: score } : {}) },
         });
       }
     } catch (e) {

@@ -217,3 +217,16 @@ describe('AMIE and the Business Dev watchlist', () => {
     expect((await h.call('GET', '/v1/amie/profile')).body.profile.competitors.map((c: any) => c.name)).toEqual(['Notion']);
   });
 });
+
+describe('AMIE provider registry updates', () => {
+  it('keeps an administrator switching a feed off across registry updates and runs', async () => {
+    const h = await setUp();
+    const before = (await h.call('GET', '/v1/amie/performance')).body.providers.find((x: any) => x.providerId === 'rss-bbc-tech');
+    const off = await h.call('PUT', '/v1/amie/providers/rss-bbc-tech', { scopes: [...ADMIN], body: { expectedRevision: before.revision, enabled: false, changeReason: 'Too much noise' } });
+    expect(off.status).toBe(200);
+    await runAmie(h.rt.p, FIXTURE_TENANT_ID, { kind: 'daily', deps: fakeNet({ [ms365]: () => MS_FEED() }) });
+    const after = (await h.call('GET', '/v1/amie/performance')).body.providers.find((x: any) => x.providerId === 'rss-bbc-tech');
+    expect(after.enabled).toBe(false);
+    expect(after.disabledReason).toBe('Too much noise');
+  });
+});

@@ -1,7 +1,9 @@
 /** AMIE building blocks: URLs, hashes, filtering, scoring, feeds, the safe fetcher and the Last30Days boundary. */
 import { describe, expect, it } from 'vitest';
 import type { ResearchProfile } from '../../contracts/src/amie.js';
-import { ENGINES, last30daysArgs, last30daysEnv, parseFeed, type RawFinding } from '../../services/amie/engines.js';
+import { ENGINES, last30daysArgs, last30daysEnv, nvdBaseScore, parseFeed, type RawFinding } from '../../services/amie/engines.js';
+import { registryUpdate } from '../../services/amie/engine.js';
+import { allowedHostsFor } from '../../services/amie/registry.js';
 import { FetchRefused, isPrivateAddress, safeFetchText } from '../../services/amie/fetch.js';
 import { claimType, finalStatus, prefilter, score } from '../../services/amie/quality.js';
 import { DEFAULT_PROVIDERS } from '../../services/amie/registry.js';
@@ -142,5 +144,53 @@ describe('AMIE safe fetcher', () => {
   it('stops oversized bodies', async () => {
     const big = (async () => res(200, {}, 'x'.repeat(5000))) as unknown as typeof fetch;
     await expect(safeFetchText('https://example.org/feed', { allowedHosts: ['example.org'], resolve: ok, fetchImpl: big, maxBytes: 1000 })).rejects.toMatchObject({ code: 'too_large' });
+  });
+});
+
+describe('AMIE after the first gcp-dev run (9 Dec)', () => {
+  const nvd = DEFAULT_PROVIDERS.filter((p) => p.providerId === 'nvd').map((p) => ({ ...p, tenantId: 't', id: p.providerId })) as never;
+  const net = (body: string) => ({ now: () => new Date('2026-12-09T09:00:00Z'), resolve: async () => ['93.184.216.34'], sleep: async () => {}, fetchImpl: (async () => new Response(body, { status: 200 })) as unknown as typeof fetch });
+
+  it('reads NVD CVEs one by one, takes the highest score of any CVSS version and skips odd entries', async () => {
+    const body = JSON.stringify({ resultsPerPage: 3, vulnerabilities: [
+      { cve: { id: 'CVE-2026-1111', published: '2026-12-08T10:00:00.000', descriptions: [{ lang: 'en', value: 'Overflow in PostgreSQL' }], metrics: { cvssMetricV40: [{ cvssData: { baseScore: 9.1, version: '4.0' } }], cvssMetricV31: [{ cvssData: { baseScore: 7.5 } }] } } },
+      { cve: { id: 'CVE-2026-2222', published: '2026-12-08T11:00:00.000', descriptions: [], metrics: { cvssMetricV31: [{ source: 'x' }] } } },
+      { cve: { id: 'not-a-cve' } },
+      { unexpected: true },
+    ] });
+    const r = await ENGINES.nvd(nvd, profile, net(body));
+    expect(r.findings.map((f) => f.title)).toEqual(['CVE-2026-1111 (CVSS 9.1): PostgreSQL', 'CVE-2026-2222: PostgreSQL']);
+    expect(r.results[0].status).toBe('succeeded');
+    expect(nvdBaseScore(undefined)).toBeNull();
+  });
+
+  it('says what NVD sent when it is not JSON', async () => {
+    const r = await ENGINES.nvd(nvd, profile, net('<html>Request rejected</html>'));
+    expect(r.results[0]).toMatchObject({ status: 'failed' });
+    expect(r.results[0].reason).toContain('Not JSON');
+  });
+
+  it('follows GitHub changelog redirects and switches off feeds that failed', () => {
+    const gh = DEFAULT_PROVIDERS.find((p) => p.providerId === 'rss-github-changelog')!;
+    expect(allowedHostsFor(gh)).toContain('blog.github.com');
+    for (const id of ['rss-fsb', 'rss-ico', 'rss-zoho-blog', 'rss-clickup-blog']) {
+      const p = DEFAULT_PROVIDERS.find((x) => x.providerId === id)!;
+      expect(p.enabled).toBe(false);
+      expect(p.disabledReason).toMatch(/9 Dec 2026/);
+    }
+  });
+
+  it('keeps stored providers in step with the registry, but keeps a person\'s on/off choice', () => {
+    const seed = DEFAULT_PROVIDERS.find((p) => p.providerId === 'rss-ncsc')!;
+    const stored = { ...seed, entity: 'amie_provider', target: 'https://www.ncsc.gov.uk/old.xml', enabled: false, disabledReason: 'Switched off in Business Dev', tenantId: 't', id: seed.providerId, revision: 4, schemaVersion: '1', dataOrigin: 'live', recordedAt: '2026-12-09T08:00:00Z', recordedBy: 'user:u1', supersedesRevision: 3, changeReason: 'x' } as never;
+    const byPerson = registryUpdate(stored, seed, true)!;
+    expect(byPerson.target).toBe(seed.target);
+    expect(byPerson.enabled).toBe(false);
+    const byRegistry = registryUpdate(stored, seed, false)!;
+    expect(byRegistry.enabled).toBe(true);
+    const same = registryUpdate({ ...(stored as object), target: seed.target, enabled: true, disabledReason: null } as never, seed, true);
+    expect(same).toBeNull();
+    const paid = DEFAULT_PROVIDERS.find((p) => p.providerId === 'l30-x')!;
+    expect(registryUpdate({ ...(paid as object), enabled: true, entity: 'amie_provider', tenantId: 't', id: paid.providerId, revision: 2, recordedBy: 'user:u1', health: paid.health } as never, paid, true)!.enabled).toBe(false);
   });
 });

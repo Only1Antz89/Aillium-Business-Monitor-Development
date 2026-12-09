@@ -121,7 +121,7 @@ export const DEFAULT_PROVIDERS: ProviderSeed[] = [
   rss('ncsc', 'NCSC news', 'https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml', ['risk'], { credibility: 'official', attribution: 'National Cyber Security Centre (Open Government Licence)', commercialUse: 'permitted_with_attribution' }),
   rss('govuk-ai', 'GOV.UK: artificial intelligence', 'https://www.gov.uk/search/news-and-communications.atom?keywords=artificial+intelligence', ['risk', 'market'], { credibility: 'official', attribution: 'GOV.UK (Open Government Licence v3.0)' }),
   rss('govuk-smallbusiness', 'GOV.UK: small business', 'https://www.gov.uk/search/news-and-communications.atom?keywords=small+business', ['market', 'risk'], { credibility: 'official', attribution: 'GOV.UK (Open Government Licence v3.0)' }),
-  rss('ico', 'ICO news', 'https://ico.org.uk/rss/news', ['risk'], { credibility: 'official', attribution: "Information Commissioner's Office (Open Government Licence)" }),
+  rss('ico', 'ICO news', 'https://ico.org.uk/rss/news', ['risk'], { credibility: 'official', attribution: "Information Commissioner's Office (Open Government Licence)", enabled: false, disabledReason: 'Feed address returned 404 on 9 Dec 2026; needs a current address before it is switched back on.' }),
 
   // ── News (approved feed list) ──
   rss('bbc-tech', 'BBC News Technology', 'https://feeds.bbci.co.uk/news/technology/rss.xml', ['technology', 'market']),
@@ -131,14 +131,14 @@ export const DEFAULT_PROVIDERS: ProviderSeed[] = [
   rss('computerweekly', 'Computer Weekly', 'https://www.computerweekly.com/rss/All-Computer-Weekly-content.xml', ['technology', 'risk']),
   rss('techcrunch-ai', 'TechCrunch AI', 'https://techcrunch.com/category/artificial-intelligence/feed/', ['technology', 'competitor']),
   rss('register-ai', 'The Register AI/ML', 'https://www.theregister.com/software/ai_ml/headlines.atom', ['technology', 'risk']),
-  rss('fsb', 'Federation of Small Businesses', 'https://www.fsb.org.uk/rss', ['market']),
+  rss('fsb', 'Federation of Small Businesses', 'https://www.fsb.org.uk/rss', ['market'], { enabled: false, disabledReason: 'Feed address returned 404 on 9 Dec 2026; needs a current address before it is switched back on.' }),
 
   // ── Official announcements and changelogs (primary sources) ──
   rss('ms365-blog', 'Microsoft 365 blog', 'https://www.microsoft.com/en-us/microsoft-365/blog/feed/', ['competitor'], { credibility: 'primary' }),
   rss('workspace-updates', 'Google Workspace updates', 'https://feeds.feedburner.com/GoogleAppsUpdates', ['competitor'], { credibility: 'primary' }),
   rss('notion-releases', 'Notion releases', 'https://www.notion.com/releases/rss.xml', ['competitor'], { credibility: 'primary' }),
-  rss('clickup-blog', 'ClickUp blog', 'https://clickup.com/blog/feed/', ['competitor'], { credibility: 'primary' }),
-  rss('zoho-blog', 'Zoho blog', 'https://www.zoho.com/blog/feed', ['competitor'], { credibility: 'primary' }),
+  rss('clickup-blog', 'ClickUp blog', 'https://clickup.com/blog/feed/', ['competitor'], { credibility: 'primary', enabled: false, disabledReason: 'The feed came back empty on 9 Dec 2026; needs a working address.' }),
+  rss('zoho-blog', 'Zoho blog', 'https://www.zoho.com/blog/feed', ['competitor'], { credibility: 'primary', enabled: false, disabledReason: 'The site refused automated requests (403) on 9 Dec 2026.' }),
   rss('salesforce-news', 'Salesforce news', 'https://www.salesforce.com/news/feed/', ['competitor'], { credibility: 'primary' }),
   rss('openai-news', 'OpenAI news', 'https://openai.com/news/rss.xml', ['technology'], { credibility: 'primary' }),
   rss('google-ai', 'Google AI blog', 'https://blog.google/technology/ai/rss/', ['technology'], { credibility: 'primary' }),
@@ -155,6 +155,7 @@ export function allowedHostsFor(p: Pick<AmieProvider, 'engine' | 'target'>): str
   const extra: Record<string, string[]> = {
     'feeds.bbci.co.uk': ['bbc.co.uk', 'bbci.co.uk'],
     'feeds.feedburner.com': ['feedproxy.google.com'],
+    'github.blog': ['blog.github.com'],
     'docs.cloud.google.com': ['cloud.google.com'],
     'notion.com': ['notion.so'],
   };

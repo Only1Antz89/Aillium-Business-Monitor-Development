@@ -60,10 +60,42 @@ export async function getResearchProfile(p: Platform, tenantId: string): Promise
   return (await writeRevision(p.stores.records, 'amie_research_profiles', writeCtx(p, tenantId, ACTOR), 'rp_default', profileSeed(tenantId), { changeReason: 'Initial research profile' })) as unknown as Stored<ResearchProfile>;
 }
 
+const REGISTRY_FIELDS = ['name', 'engine', 'target', 'accessMethod', 'credibility', 'commercialUse', 'termsUrl', 'attribution', 'retentionDays', 'trainingAllowed', 'apiLimits', 'pricing', 'credentialsRef', 'areas'] as const;
+
+/**
+ * Keep stored providers in step with the code's registry (feed addresses,
+ * terms, limits). On/off follows the registry only while nobody has
+ * changed it in Business Dev; a person's choice is kept, except that a
+ * provider the registry now marks as not allowed is always switched off.
+ */
+export function registryUpdate(cur: Stored<AmieProvider>, seed: (typeof DEFAULT_PROVIDERS)[number], changedByPerson: boolean): Record<string, unknown> | null {
+  const { tenantId: _t, id: _i, revision: _r, schemaVersion: _s, dataOrigin: _d, recordedAt: _ra, recordedBy: _rb, supersedesRevision: _sr, changeReason: _c, ...body } = cur;
+  const next: Record<string, unknown> = { ...body };
+  for (const k of REGISTRY_FIELDS) next[k] = seed[k];
+  const forcedOff = !seed.enabled && (seed.commercialUse === 'prohibited' || seed.commercialUse === 'restricted' || seed.commercialUse === 'unknown' || seed.pricing.model === 'paid');
+  if (!changedByPerson || forcedOff) {
+    next.enabled = seed.enabled;
+    next.disabledReason = seed.disabledReason;
+    next.approvedBy = seed.approvedBy;
+    if (!seed.enabled) next.health = { ...cur.health, status: 'disabled' };
+    else if (cur.health.status === 'disabled') next.health = { ...cur.health, status: 'never_run' };
+  }
+  return JSON.stringify(next) === JSON.stringify(body) ? null : next;
+}
+
 export async function listProviders(p: Platform, tenantId: string): Promise<Array<Stored<AmieProvider>>> {
   const existing = (await p.stores.records.list<Stored<AmieProvider>>('amie_providers', tenantId, { limit: 200 })).items;
   const have = new Set(existing.map((x) => x.providerId));
-  const out = [...existing];
+  const out: Array<Stored<AmieProvider>> = [];
+  const seeds = new Map(DEFAULT_PROVIDERS.map((x) => [x.providerId, x]));
+  for (const cur of existing) {
+    const seed = seeds.get(cur.providerId);
+    // Health updates are written by the service too, so look for any revision a person made.
+    const differs = seed && (registryUpdate(cur, seed, true) || registryUpdate(cur, seed, false));
+    const changedByPerson = differs ? (await p.stores.records.history<Stored<AmieProvider>>('amie_providers', tenantId, cur.providerId)).some((r) => r.recordedBy !== ACTOR) : false;
+    const next = differs ? registryUpdate(cur, seed, changedByPerson) : null;
+    out.push(next ? ((await writeRevision(p.stores.records, 'amie_providers', writeCtx(p, tenantId, ACTOR), cur.providerId, next, { changeReason: 'Provider registry updated', expectedLatestRevision: cur.revision })) as unknown as Stored<AmieProvider>) : cur);
+  }
   for (const seed of DEFAULT_PROVIDERS) {
     if (have.has(seed.providerId)) continue;
     out.push((await writeRevision(p.stores.records, 'amie_providers', writeCtx(p, tenantId, ACTOR), seed.providerId, { entity: 'amie_provider', ...seed }, { changeReason: 'Default provider registry' })) as unknown as Stored<AmieProvider>);
