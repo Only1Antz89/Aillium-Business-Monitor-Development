@@ -67,6 +67,8 @@ describe('department notes', () => {
     const log = await h.call('GET', `/v1/departments/${mk}/notes?period=M:2026-11`);
     expect(log.body.notes).toHaveLength(3);
 
+    // A department-scoped assertion can't write another department's notes.
+    expect((await h.call('POST', '/v1/ingest/department-notes', { ...ingest, departmentIds: [DEPARTMENTS.finance], body: { notes: [{ departmentId: mk, noteDate: '2026-11-04', source: 'agent', author: { type: 'agent', id: 'x' } }] } })).status).toBe(403);
     // Readers can't send notes; ingestion is Core's.
     expect((await h.call('POST', '/v1/ingest/department-notes', { body: { notes: [{ departmentId: mk, noteDate: '2026-11-03', source: 'human', author: { type: 'human', id: 'u' } }] } })).status).toBe(403);
   });
