@@ -3736,6 +3736,922 @@
       ],
       "additionalProperties": false
     },
+    "department_notes": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "dataOrigin": {
+          "type": "string",
+          "enum": [
+            "live",
+            "fixture",
+            "mock"
+          ]
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+        },
+        "recordedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supersedesRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "string",
+          "const": "department_note"
+        },
+        "departmentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "period": {
+          "type": "string",
+          "pattern": "^(D:\\d{4}-\\d{2}-\\d{2}|W:\\d{4}-W\\d{2}|M:\\d{4}-\\d{2})$"
+        },
+        "noteDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weekKey": {
+          "type": "string",
+          "pattern": "^(D:\\d{4}-\\d{2}-\\d{2}|W:\\d{4}-W\\d{2}|M:\\d{4}-\\d{2})$"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "activity",
+            "agent",
+            "human"
+          ]
+        },
+        "author": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "human",
+                "system"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "workDone": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "objectives": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "achievements": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "missedTargets": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "challenges": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "risks": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "opportunities": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "resourceConstraints": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "dependencies": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "suggestedImprovements": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "verified_fact",
+                  "agent_commentary",
+                  "human_commentary"
+                ]
+              },
+              "evidence": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "kpi_observation",
+                        "external_evidence",
+                        "department_summary",
+                        "source_record",
+                        "report",
+                        "recommendation_outcome",
+                        "forecast_prediction",
+                        "business_risk",
+                        "business_opportunity",
+                        "market_signal",
+                        "competitor_event",
+                        "brand_observation",
+                        "business_learning_record",
+                        "other"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:\\-]*$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "kind",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "activity": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{1,39}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "required": [
+        "tenantId",
+        "id",
+        "revision",
+        "schemaVersion",
+        "dataOrigin",
+        "recordedAt",
+        "recordedBy",
+        "supersedesRevision",
+        "changeReason",
+        "entity",
+        "departmentId",
+        "period",
+        "noteDate",
+        "weekKey",
+        "source",
+        "author",
+        "workDone",
+        "objectives",
+        "achievements",
+        "missedTargets",
+        "challenges",
+        "risks",
+        "opportunities",
+        "resourceConstraints",
+        "dependencies",
+        "suggestedImprovements",
+        "activity"
+      ],
+      "additionalProperties": false
+    },
     "source_registry": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

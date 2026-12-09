@@ -272,6 +272,36 @@ export const DepartmentSummary = RecordEnvelope.extend({
 });
 export type DepartmentSummary = z.infer<typeof DepartmentSummary>;
 
+/**
+ * A department's working log for one day, written as the month goes (by
+ * Core from activity, by the department agent, or by a person). The monthly
+ * summary is previewed and, if nobody submits, compiled from these notes, so
+ * nobody has to recall the whole month at the end. Aggregates and opaque ids
+ * only: no names, emails or conversation text.
+ */
+export const DepartmentNote = RecordEnvelope.extend({
+  entity: z.literal('department_note'),
+  departmentId: z.string().max(100),
+  period: PeriodKey,
+  noteDate: IsoDate,
+  weekKey: PeriodKey,
+  source: z.enum(['activity', 'agent', 'human']),
+  author: z.object({ type: z.enum(['agent', 'human', 'system']), id: z.string().max(200) }),
+  workDone: z.array(SubmissionItem).max(50),
+  objectives: z.array(SubmissionItem).max(50),
+  achievements: z.array(SubmissionItem).max(50),
+  missedTargets: z.array(SubmissionItem).max(50),
+  challenges: z.array(SubmissionItem).max(50),
+  risks: z.array(SubmissionItem).max(50),
+  opportunities: z.array(SubmissionItem).max(50),
+  resourceConstraints: z.array(SubmissionItem).max(50),
+  dependencies: z.array(SubmissionItem).max(50),
+  suggestedImprovements: z.array(SubmissionItem).max(50),
+  /** Counters Core calculated for the day (tasks completed, requests handled...). */
+  activity: z.record(z.string().regex(/^[a-z][a-zA-Z0-9]{1,39}$/), z.number().int().min(0)),
+});
+export type DepartmentNote = z.infer<typeof DepartmentNote>;
+
 // ── External intelligence registry (section 13) ────────────────────────────
 
 export const SourceCategory = z.enum([
@@ -714,6 +744,7 @@ export const ENTITY_SCHEMAS = {
   kpi_definitions: KpiDefinition,
   kpi_observations: KpiObservation,
   department_summaries: DepartmentSummary,
+  department_notes: DepartmentNote,
   source_registry: SourceRegistryEntry,
   external_evidence: ExternalEvidence,
   competitor_registry: CompetitorRegistryEntry,

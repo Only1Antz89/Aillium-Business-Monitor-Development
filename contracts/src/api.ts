@@ -110,6 +110,31 @@ export const DepartmentSubmissionInput = z.strictObject({
 });
 export type DepartmentSubmissionInput = z.infer<typeof DepartmentSubmissionInput>;
 
+const NoteItems = z.array(SubmissionItem).max(50).default([]);
+export const DepartmentNoteInput = z.strictObject({
+  departmentId: z.string().max(100),
+  noteDate: IsoDate,
+  source: z.enum(['activity', 'agent', 'human']),
+  author: z.strictObject({ type: z.enum(['agent', 'human', 'system']), id: z.string().max(200) }),
+  workDone: NoteItems,
+  objectives: NoteItems,
+  achievements: NoteItems,
+  missedTargets: NoteItems,
+  challenges: NoteItems,
+  risks: NoteItems,
+  opportunities: NoteItems,
+  resourceConstraints: NoteItems,
+  dependencies: NoteItems,
+  suggestedImprovements: NoteItems,
+  activity: z.record(z.string().regex(/^[a-z][a-zA-Z0-9]{1,39}$/), z.number().int().min(0).max(1_000_000)).default({}),
+});
+export type DepartmentNoteInput = z.infer<typeof DepartmentNoteInput>;
+
+/** A day's notes from Core. Re-sending the same day replaces that day's note (new revision). */
+export const DepartmentNotesBatch = z.strictObject({ notes: z.array(DepartmentNoteInput).min(1).max(200) });
+
+export const SubmissionPreviewQuery = z.object({ period: PeriodKey.optional(), departmentId: z.string().max(100).optional() });
+
 export const SubmissionReviewInput = z.strictObject({
   action: z.enum(['verify', 'request_clarification']),
   note: z.string().max(2000).nullable(),
@@ -257,3 +282,4 @@ export const SeriesParams = z.object({
 });
 
 export const SourceCategoryParam = SourceCategory;
+export type DepartmentNotesBatch = z.infer<typeof DepartmentNotesBatch>;

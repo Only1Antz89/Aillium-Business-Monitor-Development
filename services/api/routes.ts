@@ -16,6 +16,8 @@ import { z } from 'zod';
 import {
   CompetitorInput,
   DepartmentSubmissionInput,
+  DepartmentNotesBatch,
+  SubmissionPreviewQuery,
   CompanyKnowledgeSyncInput,
   DepartmentSyncInput,
   KpiDefinitionInput,
@@ -42,6 +44,7 @@ import { ResearchArea } from '../../contracts/src/amie.js';
 import { getDefinition, ingestObservations, kpiSeries, upsertDefinition } from '../domain/kpis.js';
 import type { Platform } from '../domain/platform.js';
 import { linkRecommendationWork, recordOutcome, setRecommendationStatus } from '../domain/recommendations.js';
+import { ingestNotes, listNotes, previewMonth } from '../domain/notes.js';
 import { listSubmissions, pendingClarifications, reviewSubmission, submitDepartmentSummary } from '../domain/submissions.js';
 import type { Orchestrator } from '../orchestration/pipeline.js';
 import type { Principal, Scope } from '../shared/auth.js';
@@ -185,6 +188,11 @@ export const ROUTES: RouteDef[] = [
   route({ id: 'createCompetitor', method: 'post', path: '/v1/competitors', surface: 'api', scope: 'abmd.admin', tag: 'Intelligence', summary: 'Approve a competitor for public monitoring', body: CompetitorInput, write: true, status: 201, handler: ({ p, tenantId, principal, body }) => saveCompetitor(p, tenantId, actorOf(principal), null, body) }),
   route({ id: 'updateCompetitor', method: 'put', path: '/v1/competitors/:competitorId', surface: 'api', scope: 'abmd.admin', tag: 'Intelligence', summary: 'Revise a competitor', body: CompetitorInput, write: true, handler: ({ p, tenantId, principal, params, body }) => saveCompetitor(p, tenantId, actorOf(principal), params.competitorId!, body) }),
   route({ id: 'updateSource', method: 'put', path: '/v1/sources/:sourceId', surface: 'api', scope: 'abmd.admin', tag: 'Settings', summary: 'Approve, pause or configure a source (activation needs a licence review)', body: SourceUpdateInput, write: true, handler: ({ p, tenantId, principal, params, body }) => updateSource(p, tenantId, actorOf(principal), params.sourceId!, body) }),
+  route({ id: 'getSubmissionPreview', method: 'get', path: '/v1/submissions/preview', surface: 'api', scope: 'abmd.read', tag: 'Departments', summary: 'Monthly summary so far for each department, built from its daily notes (nothing is generated on opening); flags departments with little or no work recorded', query: SubmissionPreviewQuery, handler: ({ p, tenantId, query }) => previewMonth(p, tenantId, query.period, query.departmentId) }),
+  route({
+    id: 'listDepartmentNotes', method: 'get', path: '/v1/departments/:departmentId/notes', surface: 'api', scope: 'abmd.read', tag: 'Departments', summary: 'A department\'s daily notes for a month, newest first', query: z.object({ period: PeriodKey.optional() }),
+    handler: async ({ p, tenantId, params, query }) => ({ notes: await listNotes(p, tenantId, query.period ?? periodKeyFor(p.now(), 'month'), params.departmentId!) }),
+  }),
   route({ id: 'reviewSubmission', method: 'post', path: '/v1/submissions/:submissionId/review', surface: 'api', scope: 'abmd.admin', tag: 'Departments', summary: 'Verify a submission or request clarification', body: SubmissionReviewInput, write: true, handler: ({ p, tenantId, principal, params, body }) => reviewSubmission(p, tenantId, actorOf(principal), params.submissionId!, body) }),
   route({ id: 'setRecommendationStatus', method: 'post', path: '/v1/recommendations/:recommendationId/status', surface: 'api', scope: 'abmd.admin', tag: 'Strategy', summary: 'Accept, reject, defer or mark a recommendation (never executes anything)', body: RecommendationStatusInput, write: true, handler: ({ p, tenantId, principal, params, body }) => setRecommendationStatus(p, tenantId, actorOf(principal), params.recommendationId!, body) }),
   route({ id: 'linkRecommendationWork', method: 'post', path: '/v1/recommendations/:recommendationId/link-work', surface: 'api', scope: 'abmd.admin', tag: 'Strategy', summary: 'Record a Project or To-Do the user created from a recommendation', body: LinkWorkInput, write: true, handler: ({ p, tenantId, principal, params, body }) => linkRecommendationWork(p, tenantId, actorOf(principal), params.recommendationId!, body) }),
@@ -237,6 +245,7 @@ export const ROUTES: RouteDef[] = [
   route({ id: 'syncCompanyKnowledge', method: 'post', path: '/v1/ingest/company-knowledge', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Company Knowledge from AilliumOS (company-level text only); plain parts fill the profile, never over a person\'s entries', body: CompanyKnowledgeSyncInput, write: true, handler: ({ p, tenantId, principal, body }) => syncCompanyKnowledge(p, tenantId, actorOf(principal), body) }),
   route({ id: 'ackAmieAlert', method: 'post', path: '/v1/ingest/amie-alerts/:alertId/delivered', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'AilliumOS confirms it notified people about an alert (once per alert)', write: true, handler: ({ p, tenantId, principal, params }) => amie.markAlert(p, tenantId, actorOf(principal), params.alertId!, 'delivered') }),
   route({ id: 'syncDepartments', method: 'post', path: '/v1/ingest/departments', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Department registry sync by stable AilliumOS department id', body: DepartmentSyncInput, write: true, handler: ({ p, tenantId, principal, body }) => syncDepartments(p, tenantId, actorOf(principal), body) }),
+  route({ id: 'ingestDepartmentNotes', method: 'post', path: '/v1/ingest/department-notes', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Daily department notes (activity counters, agent or person); re-sending a day replaces that day', body: DepartmentNotesBatch, write: true, handler: ({ p, tenantId, principal, body }) => ingestNotes(p, tenantId, actorOf(principal), body) }),
   route({
     id: 'submitDepartmentSummary', method: 'post', path: '/v1/ingest/department-summaries', surface: 'ingestion', scope: 'abmd.ingest', tag: 'Ingestion', summary: 'Monthly department summary from the department agent or a human', body: DepartmentSubmissionInput, write: true,
     handler: ({ p, tenantId, principal, body }) => {

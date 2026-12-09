@@ -86,6 +86,7 @@ export const TABLE_SPECS: TableSpec[] = [
     ],
   },
   DEFAULT('department_summaries', 'Monthly department intelligence submissions.', [c('department_id', 'departmentId', 'STRING', 'Department id'), c('period_key', 'period', 'STRING', 'Month key'), c('status', 'status', 'STRING', 'Submission status')], ['tenant_id', 'period_key', 'department_id']),
+  DEFAULT('department_notes', 'Daily department working notes (activity, agent or person) that build the monthly summary.', [c('department_id', 'departmentId', 'STRING', 'Department id'), c('period_key', 'period', 'STRING', 'Month key'), c('note_date', 'noteDate', 'DATE', 'Day'), c('source', 'source', 'STRING', 'activity, agent or human')], ['tenant_id', 'period_key', 'department_id']),
   DEFAULT('source_registry', 'External intelligence source configuration.', [c('source_id', 'sourceId', 'STRING', 'Source id'), c('category', 'category', 'STRING', 'Category'), c('status', 'status', 'STRING', 'Source status')]),
   DEFAULT('external_evidence', 'Untrusted external evidence records.', [c('source_id', 'sourceId', 'STRING', 'Source id'), c('category', 'category', 'STRING', 'Category'), c('published_at', 'publishedAt', 'TIMESTAMP', 'Publisher time')], ['tenant_id', 'source_id', 'category']),
   DEFAULT('competitor_registry', 'Competitor watchlist.', [c('competitor_id', 'competitorId', 'STRING', 'Competitor id'), c('status', 'status', 'STRING', 'watching or archived')]),
