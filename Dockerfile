@@ -28,7 +28,7 @@ CMD ["api"]
 # Last30Days is pinned to a reviewed release commit and its licence is kept.
 FROM python:3.12-slim-bookworm AS last30days
 ARG LAST30DAYS_REPO=https://github.com/mvanhorn/last30days-skill.git
-ARG LAST30DAYS_COMMIT=f23d180da89f47ea621fd3750e2f0f98f774d0f2
+ARG LAST30DAYS_COMMIT=9549d211bc68559e42d29463c6febee29d57a193
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN git clone --filter=blob:none "$LAST30DAYS_REPO" /opt/last30days \
  && cd /opt/last30days && git checkout --detach "$LAST30DAYS_COMMIT" \

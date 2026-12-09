@@ -97,7 +97,7 @@ is additive). Back up the database first. Portal: build with
 
 Cloud Build now builds two images from the same commit: `abmd` (services)
 and `abmd-amie` (services plus Python 3.12 and Last30Days pinned to commit
-f23d180da89f47ea621fd3750e2f0f98f774d0f2, hash checked in the Dockerfile).
+9549d211bc68559e42d29463c6febee29d57a193 = tag v4.9.0, hash checked in the Dockerfile).
 
 ```bash
 gcloud builds submit --project aillium-abmd-dev --config cloudbuild.yaml \
