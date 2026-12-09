@@ -11223,6 +11223,18 @@
           "type": "string",
           "maxLength": 1000
         },
+        "imageUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000,
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "area": {
           "type": "string",
           "enum": [

@@ -47,6 +47,7 @@ export function publicFinding(r: IntelligenceRecord) {
     interfaceVersion: r.interfaceVersion,
     title: r.title,
     excerpt: r.excerpt,
+    imageUrl: r.imageUrl ?? null,
     url: r.canonicalUrl,
     publisher: r.publisher,
     providerId: r.providerId,

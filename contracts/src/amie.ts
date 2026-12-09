@@ -140,6 +140,8 @@ export const IntelligenceRecord = RecordEnvelope.extend({
   title: z.string().max(500),
   /** A short excerpt the source's terms allow us to keep. Untrusted text. */
   excerpt: z.string().max(1000),
+  /** The article's own thumbnail (https), when its feed names one. Hotlinked, never copied. */
+  imageUrl: z.string().url().max(1000).nullable().optional(),
   area: ResearchArea,
   relatedEntities: z.array(z.string().max(200)).max(20),
   publishedAt: UtcTimestamp.nullable(),

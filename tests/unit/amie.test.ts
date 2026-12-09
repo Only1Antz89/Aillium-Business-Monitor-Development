@@ -89,6 +89,17 @@ describe('AMIE providers', () => {
     expect(parseFeed(atom)[0]).toMatchObject({ title: 'Atom item', url: 'https://example.org/2' });
   });
 
+  it('keeps each article\'s own https thumbnail and nothing else', () => {
+    const item = (extra: string) => parseFeed(`<rss><channel><item><title>T</title><link>https://example.org/a</link>${extra}</item></channel></rss>`)[0].imageUrl;
+    expect(item('<media:thumbnail width="240" url="https://img.example.org/a.jpg"/>')).toBe('https://img.example.org/a.jpg');
+    expect(item('<media:content medium="image" url="https://img.example.org/b.png"/>')).toBe('https://img.example.org/b.png');
+    expect(item('<enclosure type="image/jpeg" length="1" url="https://img.example.org/c.jpg"/>')).toBe('https://img.example.org/c.jpg');
+    expect(item('<description><![CDATA[<p><img src="https://img.example.org/d.webp?w=600&amp;h=400"></p>]]></description>')).toBe('https://img.example.org/d.webp?w=600&h=400');
+    expect(item('<media:thumbnail url="http://img.example.org/insecure.jpg"/>')).toBeNull();
+    expect(item('<media:thumbnail url="javascript:alert(1)"/>')).toBeNull();
+    expect(item('')).toBeNull();
+  });
+
   it('runs Last30Days with no keys, no cookies, local scoring and only the enabled lanes', () => {
     const env = last30daysEnv('/tmp/h', { PATH: '/bin', OPENAI_API_KEY: 'x', XAI_API_KEY: 'y', GOOGLE_APPLICATION_CREDENTIALS: '/k.json', CLAUDECODE: '1' });
     expect(env).not.toHaveProperty('OPENAI_API_KEY');
@@ -190,6 +201,9 @@ describe('AMIE after the first gcp-dev run (9 Dec)', () => {
     expect(byRegistry.enabled).toBe(true);
     const same = registryUpdate({ ...(stored as object), target: seed.target, enabled: true, disabledReason: null } as never, seed, true);
     expect(same).toBeNull();
+    // The store hands nested objects back with their keys in another order; that is not a change.
+    const sortKeys = (v: unknown): unknown => Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).sort().reverse().map((k) => [k, sortKeys((v as Record<string, unknown>)[k])])) : v;
+    expect(registryUpdate(sortKeys({ ...(stored as object), target: seed.target, enabled: true, disabledReason: null }) as never, seed, true)).toBeNull();
     const paid = DEFAULT_PROVIDERS.find((p) => p.providerId === 'l30-x')!;
     expect(registryUpdate({ ...(paid as object), enabled: true, entity: 'amie_provider', tenantId: 't', id: paid.providerId, revision: 2, recordedBy: 'user:u1', health: paid.health } as never, paid, true)!.enabled).toBe(false);
   });
