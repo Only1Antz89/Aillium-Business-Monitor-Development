@@ -11219,6 +11219,18 @@
           "type": "string",
           "maxLength": 500
         },
+        "imageUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000,
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "excerpt": {
           "type": "string",
           "maxLength": 1000

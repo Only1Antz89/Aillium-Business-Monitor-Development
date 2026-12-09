@@ -30,6 +30,8 @@ export interface RawFinding {
   topicId: string | null;
   /** Extra facts the engine knows (e.g. CVSS score). */
   facts: Record<string, string | number>;
+  /** Thumbnail URL the feed published for the item, https only. */
+  imageUrl?: string | null;
 }
 
 export interface EngineResult {
@@ -192,9 +194,38 @@ function tag(block: string, name: string): string | null {
   return m ? decode(m[1]).trim() : null;
 }
 
+/** Only plain https picture links survive: no data:, javascript: or http. */
+export function safeImageUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const v = decode(raw).trim();
+  if (v.length > 1000 || /[\s"'<>]/.test(v)) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The item's own thumbnail: media:thumbnail, media:content (image), an image enclosure, or the first picture in its HTML. */
+export function feedImage(block: string): string | null {
+  const attr = (re: RegExp) => {
+    const m = re.exec(block);
+    return m ? safeImageUrl(m[1]) : null;
+  };
+  return (
+    attr(/<media:thumbnail[^>]*\surl=["']([^"']+)["']/i) ??
+    attr(/<media:content(?=[^>]*(?:medium=["']image["']|type=["']image\/))[^>]*\surl=["']([^"']+)["']/i) ??
+    attr(/<enclosure(?=[^>]*type=["']image\/)[^>]*\surl=["']([^"']+)["']/i) ??
+    attr(/<media:content[^>]*\surl=["']([^"']+\.(?:jpe?g|png|webp|gif)(?:\?[^"']*)?)["']/i) ??
+    attr(/&lt;img[^&]*?src=(?:&quot;|["'])([^"'&]+)/i) ??
+    attr(/<img[^>]*\ssrc=["']([^"']+)["']/i)
+  );
+}
+
 /** Minimal RSS 2.0 / Atom reader. Regex only: no DTDs or external entities are ever processed. */
-export function parseFeed(xml: string): Array<{ title: string; url: string; summary: string; publishedAt: string | null }> {
-  const out: Array<{ title: string; url: string; summary: string; publishedAt: string | null }> = [];
+export function parseFeed(xml: string): Array<{ title: string; url: string; summary: string; publishedAt: string | null; imageUrl: string | null }> {
+  const out: Array<{ title: string; url: string; summary: string; publishedAt: string | null; imageUrl: string | null }> = [];
   const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>|<entry[\s>][\s\S]*?<\/entry>/gi) ?? [];
   for (const b of blocks.slice(0, 100)) {
     const title = tag(b, 'title');
@@ -206,7 +237,7 @@ export function parseFeed(xml: string): Array<{ title: string; url: string; summ
     if (!title || !url) continue;
     const summary = tag(b, 'description') ?? tag(b, 'summary') ?? tag(b, 'content') ?? '';
     const date = tag(b, 'pubDate') ?? tag(b, 'published') ?? tag(b, 'updated') ?? tag(b, 'dc:date');
-    out.push({ title: excerpt(title, 480), url: url.trim(), summary: excerpt(summary, 900), publishedAt: iso(date) });
+    out.push({ title: excerpt(title, 480), url: url.trim(), summary: excerpt(summary, 900), publishedAt: iso(date), imageUrl: feedImage(b) });
   }
   return out;
 }
@@ -221,7 +252,7 @@ async function collectRss(providers: AmieProvider[], _profile: ResearchProfile, 
       if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
       const items = parseFeed(res.text);
       for (const it of items) {
-        findings.push({ providerId: p.providerId, url: it.url, title: it.title, text: it.summary, publisher: p.name, publishedAt: it.publishedAt, engagement: null, topicId: null, facts: {} });
+        findings.push({ providerId: p.providerId, url: it.url, title: it.title, text: it.summary, publisher: p.name, publishedAt: it.publishedAt, engagement: null, topicId: null, facts: {}, imageUrl: it.imageUrl });
       }
       results.push({ providerId: p.providerId, status: 'succeeded', reason: items.length ? null : 'Feed had no items', fetched: items.length, durationMs: Date.now() - started });
     } catch (e) {

@@ -138,6 +138,8 @@ export const IntelligenceRecord = RecordEnvelope.extend({
   canonicalUrl: z.string().url(),
   publisher: z.string().max(200),
   title: z.string().max(500),
+  /** Thumbnail the feed itself published for the item (https only). Shown as the publisher's own picture; never fetched by the service. */
+  imageUrl: z.string().url().max(1000).nullable().optional(),
   /** A short excerpt the source's terms allow us to keep. Untrusted text. */
   excerpt: z.string().max(1000),
   area: ResearchArea,

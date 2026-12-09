@@ -1,7 +1,7 @@
 /** AMIE building blocks: URLs, hashes, filtering, scoring, feeds, the safe fetcher and the Last30Days boundary. */
 import { describe, expect, it } from 'vitest';
 import type { ResearchProfile } from '../../contracts/src/amie.js';
-import { ENGINES, last30daysArgs, last30daysEnv, nvdBaseScore, parseFeed, type RawFinding } from '../../services/amie/engines.js';
+import { ENGINES, last30daysArgs, last30daysEnv, nvdBaseScore, parseFeed, feedImage, safeImageUrl, type RawFinding } from '../../services/amie/engines.js';
 import { registryUpdate } from '../../services/amie/engine.js';
 import { allowedHostsFor } from '../../services/amie/registry.js';
 import { FetchRefused, isPrivateAddress, safeFetchText } from '../../services/amie/fetch.js';
@@ -192,5 +192,20 @@ describe('AMIE after the first gcp-dev run (9 Dec)', () => {
     expect(same).toBeNull();
     const paid = DEFAULT_PROVIDERS.find((p) => p.providerId === 'l30-x')!;
     expect(registryUpdate({ ...(paid as object), enabled: true, entity: 'amie_provider', tenantId: 't', id: paid.providerId, revision: 2, recordedBy: 'user:u1', health: paid.health } as never, paid, true)!.enabled).toBe(false);
+  });
+
+  it('reads the thumbnail a feed publishes, https only', () => {
+    const rss = `<rss><channel>
+      <item><title>A</title><link>https://a.example/1</link><media:thumbnail url="https://img.example/a.jpg" width="1"/></item>
+      <item><title>B</title><link>https://a.example/2</link><enclosure url="https://img.example/b.png" type="image/png" length="1"/></item>
+      <item><title>C</title><link>https://a.example/3</link><description>&lt;p&gt;&lt;img src=&quot;https://img.example/c.webp&quot;&gt;Hi&lt;/p&gt;</description></item>
+      <item><title>D</title><link>https://a.example/4</link><media:thumbnail url="http://img.example/d.jpg"/></item>
+      <item><title>E</title><link>https://a.example/5</link><enclosure url="https://cdn.example/e.mp3" type="audio/mpeg"/></item>
+    </channel></rss>`;
+    expect(parseFeed(rss).map((i) => i.imageUrl)).toEqual(['https://img.example/a.jpg', 'https://img.example/b.png', 'https://img.example/c.webp', null, null]);
+    expect(feedImage('<media:content medium="image" url="https://img.example/m.jpg"/>')).toBe('https://img.example/m.jpg');
+    expect(safeImageUrl('javascript:alert(1)')).toBeNull();
+    expect(safeImageUrl('data:image/png;base64,AAAA')).toBeNull();
+    expect(safeImageUrl('https://user:pw@img.example/x.jpg')).toBeNull();
   });
 });

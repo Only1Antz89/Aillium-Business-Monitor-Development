@@ -259,6 +259,11 @@ export async function runAmie(p: Platform, tenantId: string, opts: RunOptions): 
         w.changed = true;
         counts.seenAgain += 1;
       }
+      // Findings collected before thumbnails were read pick theirs up on the next sighting.
+      if (!r.imageUrl && f.imageUrl) {
+        r.imageUrl = f.imageUrl;
+        w.changed = true;
+      }
       continue;
     }
 
@@ -306,7 +311,7 @@ export async function runAmie(p: Platform, tenantId: string, opts: RunOptions): 
       tenantId, id, revision: 0, schemaVersion: '', dataOrigin: 'live', recordedAt: nowIso, recordedBy: ACTOR, supersedesRevision: null, changeReason: null,
       entity: 'amie_intelligence', interfaceVersion: AMIE_INTERFACE_VERSION, researchProfileId: profile.profileId,
       topicIds: [...new Set([...(f.topicId ? [f.topicId] : []), ...sc.topicIds])].slice(0, 20),
-      providerId: f.providerId, sourceItemId: id, sourceUrl: f.url, canonicalUrl: canonical, publisher: publisher.slice(0, 200), title, excerpt: text, area: sc.area, relatedEntities: sc.entities,
+      providerId: f.providerId, sourceItemId: id, sourceUrl: f.url, canonicalUrl: canonical, publisher: publisher.slice(0, 200), title, imageUrl: f.imageUrl ?? null, excerpt: text, area: sc.area, relatedEntities: sc.entities,
       publishedAt: f.publishedAt, firstSeenAt: nowIso, lastSeenAt: nowIso, collectedAt: nowIso,
       observations: [{ observedAt: nowIso, providerId: f.providerId, engagement: f.engagement }],
       relevance: { score: sc.score, factors: sc.factors, method: SCORING_METHOD },
