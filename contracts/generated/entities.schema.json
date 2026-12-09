@@ -11219,6 +11219,10 @@
           "type": "string",
           "maxLength": 500
         },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 1000
+        },
         "imageUrl": {
           "anyOf": [
             {
@@ -11230,10 +11234,6 @@
               "type": "null"
             }
           ]
-        },
-        "excerpt": {
-          "type": "string",
-          "maxLength": 1000
         },
         "area": {
           "type": "string",

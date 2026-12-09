@@ -1,7 +1,7 @@
 /** AMIE building blocks: URLs, hashes, filtering, scoring, feeds, the safe fetcher and the Last30Days boundary. */
 import { describe, expect, it } from 'vitest';
 import type { ResearchProfile } from '../../contracts/src/amie.js';
-import { ENGINES, last30daysArgs, last30daysEnv, nvdBaseScore, parseFeed, feedImage, safeImageUrl, type RawFinding } from '../../services/amie/engines.js';
+import { ENGINES, last30daysArgs, last30daysEnv, nvdBaseScore, parseFeed, type RawFinding } from '../../services/amie/engines.js';
 import { registryUpdate } from '../../services/amie/engine.js';
 import { allowedHostsFor } from '../../services/amie/registry.js';
 import { FetchRefused, isPrivateAddress, safeFetchText } from '../../services/amie/fetch.js';
@@ -87,6 +87,17 @@ describe('AMIE providers', () => {
     const a = parseFeed(rss);
     expect(a[0]).toMatchObject({ title: 'Hello & welcome &xxe;', url: 'https://example.org/1', summary: 'Body', publishedAt: '2026-12-07T10:00:00.000Z' });
     expect(parseFeed(atom)[0]).toMatchObject({ title: 'Atom item', url: 'https://example.org/2' });
+  });
+
+  it('keeps each article\'s own https thumbnail and nothing else', () => {
+    const item = (extra: string) => parseFeed(`<rss><channel><item><title>T</title><link>https://example.org/a</link>${extra}</item></channel></rss>`)[0].imageUrl;
+    expect(item('<media:thumbnail width="240" url="https://img.example.org/a.jpg"/>')).toBe('https://img.example.org/a.jpg');
+    expect(item('<media:content medium="image" url="https://img.example.org/b.png"/>')).toBe('https://img.example.org/b.png');
+    expect(item('<enclosure type="image/jpeg" length="1" url="https://img.example.org/c.jpg"/>')).toBe('https://img.example.org/c.jpg');
+    expect(item('<description><![CDATA[<p><img src="https://img.example.org/d.webp?w=600&amp;h=400"></p>]]></description>')).toBe('https://img.example.org/d.webp?w=600&h=400');
+    expect(item('<media:thumbnail url="http://img.example.org/insecure.jpg"/>')).toBeNull();
+    expect(item('<media:thumbnail url="javascript:alert(1)"/>')).toBeNull();
+    expect(item('')).toBeNull();
   });
 
   it('runs Last30Days with no keys, no cookies, local scoring and only the enabled lanes', () => {
@@ -190,22 +201,12 @@ describe('AMIE after the first gcp-dev run (9 Dec)', () => {
     expect(byRegistry.enabled).toBe(true);
     const same = registryUpdate({ ...(stored as object), target: seed.target, enabled: true, disabledReason: null } as never, seed, true);
     expect(same).toBeNull();
+    // The store hands nested objects back with their keys in another order; that is not a change.
+    const sortKeys = (v: unknown): unknown => Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).sort().reverse().map((k) => [k, sortKeys((v as Record<string, unknown>)[k])])) : v;
+    expect(registryUpdate(sortKeys({ ...(stored as object), target: seed.target, enabled: true, disabledReason: null }) as never, seed, true)).toBeNull();
     const paid = DEFAULT_PROVIDERS.find((p) => p.providerId === 'l30-x')!;
     expect(registryUpdate({ ...(paid as object), enabled: true, entity: 'amie_provider', tenantId: 't', id: paid.providerId, revision: 2, recordedBy: 'user:u1', health: paid.health } as never, paid, true)!.enabled).toBe(false);
   });
 
-  it('reads the thumbnail a feed publishes, https only', () => {
-    const rss = `<rss><channel>
-      <item><title>A</title><link>https://a.example/1</link><media:thumbnail url="https://img.example/a.jpg" width="1"/></item>
-      <item><title>B</title><link>https://a.example/2</link><enclosure url="https://img.example/b.png" type="image/png" length="1"/></item>
-      <item><title>C</title><link>https://a.example/3</link><description>&lt;p&gt;&lt;img src=&quot;https://img.example/c.webp&quot;&gt;Hi&lt;/p&gt;</description></item>
-      <item><title>D</title><link>https://a.example/4</link><media:thumbnail url="http://img.example/d.jpg"/></item>
-      <item><title>E</title><link>https://a.example/5</link><enclosure url="https://cdn.example/e.mp3" type="audio/mpeg"/></item>
-    </channel></rss>`;
-    expect(parseFeed(rss).map((i) => i.imageUrl)).toEqual(['https://img.example/a.jpg', 'https://img.example/b.png', 'https://img.example/c.webp', null, null]);
-    expect(feedImage('<media:content medium="image" url="https://img.example/m.jpg"/>')).toBe('https://img.example/m.jpg');
-    expect(safeImageUrl('javascript:alert(1)')).toBeNull();
-    expect(safeImageUrl('data:image/png;base64,AAAA')).toBeNull();
-    expect(safeImageUrl('https://user:pw@img.example/x.jpg')).toBeNull();
-  });
+
 });

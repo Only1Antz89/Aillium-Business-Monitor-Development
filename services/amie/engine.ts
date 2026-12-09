@@ -20,7 +20,7 @@ import {
 import type { BusinessObjective, BusinessProfile, CompanyKnowledge, CompetitorRegistryEntry, ExternalEvidence } from '../../contracts/src/entities.js';
 import { writeRevision } from '../shared/records.js';
 import { configDir } from '../shared/config.js';
-import { deterministicId } from '../shared/hash.js';
+import { canonicalJson, deterministicId } from '../shared/hash.js';
 import { writeCtx, type Platform } from '../domain/platform.js';
 import { ENGINES, type EngineDeps, type RawFinding } from './engines.js';
 import { claimType, finalStatus, knowledgeTermsFrom, prefilter, score, SCORING_METHOD } from './quality.js';
@@ -80,7 +80,8 @@ export function registryUpdate(cur: Stored<AmieProvider>, seed: (typeof DEFAULT_
     if (!seed.enabled) next.health = { ...cur.health, status: 'disabled' };
     else if (cur.health.status === 'disabled') next.health = { ...cur.health, status: 'never_run' };
   }
-  return JSON.stringify(next) === JSON.stringify(body) ? null : next;
+  // The store may return nested keys in a different order, so compare canonically (sorted keys).
+  return canonicalJson(next) === canonicalJson(body) ? null : next;
 }
 
 export async function listProviders(p: Platform, tenantId: string): Promise<Array<Stored<AmieProvider>>> {
@@ -253,16 +254,15 @@ export async function runAmie(p: Platform, tenantId: string, opts: RunOptions): 
         r.topicIds = [...r.topicIds, f.topicId].slice(0, 20);
         w.changed = true;
       }
+      if (f.imageUrl && !r.imageUrl) {
+        r.imageUrl = f.imageUrl;
+        w.changed = true;
+      }
       if (!w.isNew && dayOf(r.lastSeenAt) !== dayOf(nowIso)) {
         r.lastSeenAt = nowIso;
         r.observations = [...r.observations, { observedAt: nowIso, providerId: f.providerId, engagement: f.engagement }].slice(-60);
         w.changed = true;
         counts.seenAgain += 1;
-      }
-      // Findings collected before thumbnails were read pick theirs up on the next sighting.
-      if (!r.imageUrl && f.imageUrl) {
-        r.imageUrl = f.imageUrl;
-        w.changed = true;
       }
       continue;
     }
@@ -311,7 +311,7 @@ export async function runAmie(p: Platform, tenantId: string, opts: RunOptions): 
       tenantId, id, revision: 0, schemaVersion: '', dataOrigin: 'live', recordedAt: nowIso, recordedBy: ACTOR, supersedesRevision: null, changeReason: null,
       entity: 'amie_intelligence', interfaceVersion: AMIE_INTERFACE_VERSION, researchProfileId: profile.profileId,
       topicIds: [...new Set([...(f.topicId ? [f.topicId] : []), ...sc.topicIds])].slice(0, 20),
-      providerId: f.providerId, sourceItemId: id, sourceUrl: f.url, canonicalUrl: canonical, publisher: publisher.slice(0, 200), title, imageUrl: f.imageUrl ?? null, excerpt: text, area: sc.area, relatedEntities: sc.entities,
+      providerId: f.providerId, sourceItemId: id, sourceUrl: f.url, canonicalUrl: canonical, publisher: publisher.slice(0, 200), title, excerpt: text, imageUrl: f.imageUrl ?? null, area: sc.area, relatedEntities: sc.entities,
       publishedAt: f.publishedAt, firstSeenAt: nowIso, lastSeenAt: nowIso, collectedAt: nowIso,
       observations: [{ observedAt: nowIso, providerId: f.providerId, engagement: f.engagement }],
       relevance: { score: sc.score, factors: sc.factors, method: SCORING_METHOD },

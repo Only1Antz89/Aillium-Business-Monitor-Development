@@ -30,7 +30,7 @@ export interface RawFinding {
   topicId: string | null;
   /** Extra facts the engine knows (e.g. CVSS score). */
   facts: Record<string, string | number>;
-  /** Thumbnail URL the feed published for the item, https only. */
+  /** The article's own thumbnail, when the feed names one (https only). */
   imageUrl?: string | null;
 }
 
@@ -194,36 +194,29 @@ function tag(block: string, name: string): string | null {
   return m ? decode(m[1]).trim() : null;
 }
 
-/** Only plain https picture links survive: no data:, javascript: or http. */
-export function safeImageUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const v = decode(raw).trim();
-  if (v.length > 1000 || /[\s"'<>]/.test(v)) return null;
-  try {
-    const u = new URL(v);
-    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The item's own thumbnail: media:thumbnail, media:content (image), an image enclosure, or the first picture in its HTML. */
-export function feedImage(block: string): string | null {
-  const attr = (re: RegExp) => {
-    const m = re.exec(block);
-    return m ? safeImageUrl(m[1]) : null;
-  };
-  return (
-    attr(/<media:thumbnail[^>]*\surl=["']([^"']+)["']/i) ??
-    attr(/<media:content(?=[^>]*(?:medium=["']image["']|type=["']image\/))[^>]*\surl=["']([^"']+)["']/i) ??
-    attr(/<enclosure(?=[^>]*type=["']image\/)[^>]*\surl=["']([^"']+)["']/i) ??
-    attr(/<media:content[^>]*\surl=["']([^"']+\.(?:jpe?g|png|webp|gif)(?:\?[^"']*)?)["']/i) ??
-    attr(/&lt;img[^&]*?src=(?:&quot;|["'])([^"'&]+)/i) ??
-    attr(/<img[^>]*\ssrc=["']([^"']+)["']/i)
-  );
-}
-
 /** Minimal RSS 2.0 / Atom reader. Regex only: no DTDs or external entities are ever processed. */
+/** The item's thumbnail: media:thumbnail, an image media:content or enclosure, or the first image in its description. https only. */
+export function feedImage(block: string): string | null {
+  const attr = (re: RegExp) => { const m = re.exec(block); return m ? decode(m[1]).trim() : null; };
+  const candidates = [
+    attr(/<media:thumbnail[^>]*\burl=["']([^"']+)["']/i),
+    attr(/<media:content[^>]*\bmedium=["']image["'][^>]*\burl=["']([^"']+)["']/i),
+    attr(/<media:content[^>]*\burl=["']([^"']+\.(?:jpe?g|png|webp|gif)(?:\?[^"']*)?)["']/i),
+    attr(/<enclosure[^>]*\btype=["']image\/[^"']+["'][^>]*\burl=["']([^"']+)["']/i),
+    attr(/<enclosure[^>]*\burl=["']([^"']+)["'][^>]*\btype=["']image\//i),
+    attr(/<img[^>]*\bsrc=["']([^"']+)["']/i),
+    attr(/&lt;img[^&]*?\bsrc=(?:&quot;|["'])([^"'&]+)/i),
+  ];
+  for (const c of candidates) {
+    if (!c) continue;
+    try {
+      const u = new URL(c.replace(/&amp;/g, '&'));
+      if (u.protocol === 'https:' && u.href.length <= 1000) return u.href;
+    } catch { /* not a URL */ }
+  }
+  return null;
+}
+
 export function parseFeed(xml: string): Array<{ title: string; url: string; summary: string; publishedAt: string | null; imageUrl: string | null }> {
   const out: Array<{ title: string; url: string; summary: string; publishedAt: string | null; imageUrl: string | null }> = [];
   const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>|<entry[\s>][\s\S]*?<\/entry>/gi) ?? [];
