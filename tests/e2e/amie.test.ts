@@ -202,3 +202,18 @@ describe('AMIE', () => {
     expect(data.items.every((x: any) => x.relatedEntities.includes('Notion'))).toBe(true);
   });
 });
+
+describe('AMIE and the Business Dev watchlist', () => {
+  it('researches competitors people add to the watchlist, without a second list to manage', async () => {
+    const h = await setUp();
+    const add = await h.call('POST', '/v1/competitors', { scopes: [...ADMIN], body: { expectedRevision: 0, name: 'ClickUp', website: 'https://clickup.com', aliases: [], approvedSourceIds: [], status: 'watching', notes: null } });
+    expect(add.status).toBeLessThan(300);
+    const extra = `<item><title>ClickUp releases AI agents for project teams</title><link>https://clickup.com/blog/agents</link><description>ClickUp announced new agents.</description></item>`;
+    await runAmie(h.rt.p, FIXTURE_TENANT_ID, { kind: 'daily', deps: fakeNet({ [ms365]: () => MS_FEED(extra) }) });
+    const items = (await h.call('GET', '/v1/amie/intelligence?entity=ClickUp')).body.items;
+    expect(items.length).toBe(1);
+    expect(items[0]).toMatchObject({ area: 'competitor', relatedEntities: expect.arrayContaining(['ClickUp']) });
+    // The stored research profile is unchanged: the watchlist stays the one place to add competitors.
+    expect((await h.call('GET', '/v1/amie/profile')).body.profile.competitors.map((c: any) => c.name)).toEqual(['Notion']);
+  });
+});

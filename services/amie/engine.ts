@@ -17,7 +17,7 @@ import {
   type ResearchArea,
   type ResearchProfile,
 } from '../../contracts/src/amie.js';
-import type { BusinessObjective, BusinessProfile, CompanyKnowledge, ExternalEvidence } from '../../contracts/src/entities.js';
+import type { BusinessObjective, BusinessProfile, CompanyKnowledge, CompetitorRegistryEntry, ExternalEvidence } from '../../contracts/src/entities.js';
 import { writeRevision } from '../shared/records.js';
 import { configDir } from '../shared/config.js';
 import { deterministicId } from '../shared/hash.js';
@@ -97,6 +97,29 @@ interface Working {
   changed: boolean;
 }
 
+/** Competitors on the Business Dev watchlist (one list for people to manage). */
+async function registryCompetitors(p: Platform, tenantId: string) {
+  const rows = (await p.stores.records.list<Stored<CompetitorRegistryEntry>>('competitor_registry', tenantId, { limit: 200 })).items;
+  return rows.filter((c) => c.status === 'watching');
+}
+
+/**
+ * The research profile plus every watched competitor it does not already
+ * name, each with a competitor topic. Nothing is written back: the
+ * watchlist stays the one place people add competitors.
+ */
+export function withRegistryCompetitors<T extends ResearchProfile>(profile: T, registry: Array<Pick<CompetitorRegistryEntry, 'competitorId' | 'name' | 'aliases' | 'website'>>): T {
+  const known = new Set(profile.competitors.flatMap((c) => [c.name, ...c.aliases]).map((n) => n.toLowerCase()));
+  const extra = registry.filter((c) => !known.has(c.name.toLowerCase())).slice(0, 50 - profile.competitors.length);
+  if (!extra.length) return profile;
+  const safeId = (id: string) => id.replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 180);
+  return {
+    ...profile,
+    competitors: [...profile.competitors, ...extra.map((c) => ({ competitorId: `reg_${safeId(c.competitorId)}`, name: c.name, aliases: c.aliases.slice(0, 10), website: c.website, enabled: true }))],
+    topics: [...profile.topics, ...extra.map((c) => ({ topicId: `t_reg_${safeId(c.competitorId)}`, area: 'competitor' as const, query: `${c.name} new features pricing`, keywords: [c.name.toLowerCase()], enabled: true }))].slice(0, 80),
+  };
+}
+
 export async function runAmie(p: Platform, tenantId: string, opts: RunOptions): Promise<Stored<AmieRun>> {
   const startedAt = p.now();
   const runId = deterministicId('amie_run', tenantId, toIso(startedAt), opts.kind);
@@ -115,7 +138,7 @@ export async function runAmie(p: Platform, tenantId: string, opts: RunOptions): 
   if (!p.config.enabledTenants.some((t) => t.tenantId === tenantId)) return finish('skipped', 'Business not enabled');
   const paused = await p.pauses.blocking({ tenantId, sourceId: AMIE_PAUSE_SOURCE });
   if (paused) return finish('skipped', `Paused: ${paused.reason ?? 'by an operator'}`);
-  const profile = await getResearchProfile(p, tenantId);
+  const profile = withRegistryCompetitors(await getResearchProfile(p, tenantId), await registryCompetitors(p, tenantId));
   if (!profile.enabled) return finish('skipped', 'Research profile is switched off');
   const s = await spend(p, tenantId);
   if (s.todayMinor >= profile.budget.dailyMinor || s.monthMinor >= profile.budget.monthlyMinor) {
