@@ -8833,6 +8833,106 @@
         }
       }
     },
+    "/v1/ingest/amie-alerts": {
+      "get": {
+        "operationId": "pendingAmieAlerts",
+        "summary": "Live alerts AilliumOS has not yet told people about (titles are untrusted external text)",
+        "tags": [
+          "Ingestion"
+        ],
+        "x-abmd-scope": "abmd.ingest",
+        "x-abmd-surface": "ingestion",
+        "x-abmd-single-use-assertion": false,
+        "security": [
+          {
+            "cloudRunIdToken": [],
+            "coreAssertion": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or replayed Core assertion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Business not enabled or entitled, caller lacks the scope, or tenant mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (stale revision or idempotency key reused with different data)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Paused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/ingest/amie-alerts/{alertId}/delivered": {
       "post": {
         "operationId": "ackAmieAlert",

@@ -166,6 +166,18 @@ export async function alerts(p: Platform, tenantId: string, status?: AmieAlert['
   return { items: all.sort((a, b) => b.raisedAt.localeCompare(a.raisedAt)) };
 }
 
+/**
+ * Alerts AilliumOS has not yet told people about. Only live records: a
+ * fixture or mock alert never reaches a real person. The title is external
+ * text and is marked untrusted.
+ */
+export async function pendingAlerts(p: Platform, tenantId: string) {
+  const { items } = await alerts(p, tenantId, 'new');
+  return {
+    items: items.filter((a) => a.dataOrigin === 'live').slice(0, 20).map((a) => ({ alertId: a.id, kind: a.kind, title: a.title, score: a.score, raisedAt: a.raisedAt, clusterId: a.clusterId, untrusted: true as const })),
+  };
+}
+
 export async function markAlert(p: Platform, tenantId: string, actor: string, id: string, status: 'delivered' | 'dismissed') {
   const a = await p.stores.records.latest<Stored<AmieAlert>>('amie_alerts', tenantId, id);
   if (!a) throw Errors.notFound('Alert');

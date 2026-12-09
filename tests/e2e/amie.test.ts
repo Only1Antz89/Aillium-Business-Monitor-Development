@@ -8,6 +8,8 @@ import { runWeeklyTrends } from '../../services/amie/trends.js';
 import { startHarness, type Harness } from '../helpers.js';
 import { mcp } from './scenario.js';
 import { FIXTURE_TENANT_ID } from '../../services/shared/config.js';
+import { writeRevision } from '../../services/shared/records.js';
+import { writeCtx } from '../../services/domain/platform.js';
 
 const ADMIN = ['abmd.read', 'abmd.admin'] as const;
 let h: Harness | undefined;
@@ -85,6 +87,19 @@ describe('AMIE', () => {
 
     const alerts = (await h.call('GET', '/v1/amie/alerts')).body.items;
     expect(alerts.filter((a: any) => a.kind === 'competitor_release')).toHaveLength(1);
+    // Core's service identity reads pending alerts on the ingestion surface; test data never reaches real people.
+    const pending = await h.call('GET', '/v1/ingest/amie-alerts', { scopes: ['abmd.ingest'], kind: 'service' });
+    expect(pending.status).toBe(200);
+    expect(pending.body.items).toEqual([]);
+    expect((await h.call('GET', '/v1/ingest/amie-alerts', { scopes: ['abmd.read'] })).status).toBe(403);
+    // A live alert is offered once, then acknowledged.
+    const a0 = alerts[0];
+    const { tenantId: _t, id: _i, revision: _r, schemaVersion: _s, dataOrigin: _d, recordedAt: _ra, recordedBy: _rb, supersedesRevision: _sr, changeReason: _c, ...body } = a0;
+    await writeRevision(h.rt.p.stores.records, 'amie_alerts', writeCtx(h.rt.p, FIXTURE_TENANT_ID, 'test', 'live'), 'al_live_test', body, { changeReason: 'live copy for test' });
+    const live = (await h.call('GET', '/v1/ingest/amie-alerts', { scopes: ['abmd.ingest'], kind: 'service' })).body.items;
+    expect(live).toEqual([expect.objectContaining({ alertId: 'al_live_test', untrusted: true })]);
+    expect((await h.call('POST', '/v1/ingest/amie-alerts/al_live_test/delivered', { scopes: ['abmd.ingest'], kind: 'service', body: {} })).status).toBe(200);
+    expect((await h.call('GET', '/v1/ingest/amie-alerts', { scopes: ['abmd.ingest'], kind: 'service' })).body.items).toEqual([]);
 
     const perf = (await h.call('GET', '/v1/amie/performance')).body;
     const failing = perf.providers.find((x: any) => x.providerId === 'rss-bbc-tech');
